@@ -1,24 +1,652 @@
+
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="mn">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Portfolio</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Ренкины цикл: термодинамикийн онол, төлөвийн цэгүүд, T-s диаграмм, энергийн баланс, бодит ба идеал цикл, интерактив тооцоолуур.">
+<title>Rankine Cycle | Термодинамикийн инженерийн судалгаа</title>
+<style>
+:root{--bg:#071321;--surface:#0d2033;--surface2:#112a40;--line:#254158;--text:#eaf3fb;--muted:#a9bdcf;--cyan:#59e1dc;--blue:#79adff;--gold:#ffc27b;--green:#8be0ad;--red:#ff8f8f;--max:1160px}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:85px}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 Inter,Segoe UI,Arial,sans-serif}a{color:var(--cyan)}button,input,select{font:inherit}.wrap{width:min(var(--max),calc(100% - 36px));margin:auto}
+header{position:sticky;top:0;z-index:30;background:#071321eF;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}.nav{height:68px;display:flex;align-items:center;justify-content:space-between;gap:18px}.logo{font-weight:900;letter-spacing:.1em}.logo b{color:var(--cyan)}nav{display:flex;gap:17px;align-items:center}nav a{text-decoration:none;color:var(--muted);font-size:.84rem}nav a:hover{color:var(--cyan)}.menu{display:none;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:7px 11px}
+.hero{padding:76px 0 65px;background:radial-gradient(ellipse at 75% 25%,#174c5966,transparent 42%),linear-gradient(135deg,#071321,#0c2034)}.heroGrid{display:grid;grid-template-columns:1fr .95fr;gap:38px;align-items:center}.eyebrow,.kicker{font-size:.76rem;letter-spacing:.15em;text-transform:uppercase;color:var(--cyan);font-weight:800}.hero h1{font-size:clamp(2.7rem,6vw,5.4rem);line-height:1.02;letter-spacing:-.055em;margin:15px 0}.hero h1 span{color:var(--cyan)}.hero p{color:var(--muted);font-size:1.08rem;max-width:650px}.btn{display:inline-block;padding:11px 17px;border-radius:10px;background:var(--cyan);color:#05232a;text-decoration:none;font-weight:800;border:0;cursor:pointer}.btn.alt{background:transparent;border:1px solid var(--line);color:var(--text);margin-left:8px}.heroCard,.panel{background:linear-gradient(145deg,var(--surface2),var(--surface));border:1px solid var(--line);border-radius:18px;padding:20px}.heroCard svg{width:100%;height:auto;display:block}.heroCard small{color:var(--muted)}
+section{padding:68px 0}.soft{background:#0a1a2a;border-block:1px solid #183047}.head{max-width:780px;margin-bottom:28px}.head h2{font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.15;letter-spacing:-.035em;margin:8px 0 12px}.head p,.muted{color:var(--muted)}.head p{margin:0}.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.card{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:20px}.card h3{margin:5px 0 8px;font-size:1.12rem}.card p{color:var(--muted);margin:0;font-size:.94rem}.number{color:var(--cyan);font-weight:900;font-size:.82rem;letter-spacing:.12em}.equation{font:1.45rem Georgia,serif;color:var(--cyan);padding:10px 0;overflow-wrap:anywhere}.note{border-left:3px solid var(--gold);padding:12px 16px;background:#ffc27b12;color:#e8d7c2;border-radius:0 10px 10px 0;margin:18px 0}.good{border-left-color:var(--green);background:#8be0ad10}.tableWrap{overflow-x:auto;border:1px solid var(--line);border-radius:13px}table{width:100%;border-collapse:collapse;min-width:650px;background:var(--surface)}th,td{text-align:left;padding:13px 15px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--cyan);font-size:.88rem;background:#132b40}td{color:var(--muted);font-size:.92rem}td strong{color:var(--text)}
+.stateSteps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.state{padding:17px;background:var(--surface);border:1px solid var(--line);border-radius:14px}.state b{display:block;color:var(--cyan);font-size:1.1rem}.state span{color:var(--muted);font-size:.9rem}
+.diagram{background:#081827;border:1px solid var(--line);border-radius:16px;padding:14px}.diagram svg{width:100%;height:auto;display:block}.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:.85rem;margin:10px 4px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--cyan)}.dot.gold{background:var(--gold)}.dot.blue{background:var(--blue)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tab{background:var(--surface);border:1px solid var(--line);color:var(--muted);padding:9px 13px;border-radius:9px;cursor:pointer}.tab.active{background:#16414c;color:var(--cyan);border-color:var(--cyan)}.tabPanel{display:none}.tabPanel.active{display:block}
+.calc{background:linear-gradient(145deg,#112b42,#0b1c2d);border:1px solid var(--line);border-radius:18px;padding:23px}.fields{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.field label{display:block;color:var(--muted);font-size:.85rem;margin-bottom:5px}.field input,.field select{width:100%;padding:11px;background:#071523;color:var(--text);border:1px solid var(--line);border-radius:9px}.calcActions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}.result{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px}.metric{background:#071523;border:1px solid var(--line);border-radius:12px;padding:14px}.metric small{display:block;color:var(--muted)}.metric strong{font-size:1.35rem;color:var(--cyan)}#calcMsg{color:var(--muted);font-size:.88rem}
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 17px;margin:9px 0}summary{cursor:pointer;font-weight:750;color:var(--text)}details p{color:var(--muted);margin-bottom:2px}.refs{display:grid;gap:10px}.ref{display:flex;justify-content:space-between;gap:20px;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:14px 17px}.ref span{color:var(--muted);font-size:.9rem}.ref a{white-space:nowrap}
+footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-size:.88rem}footer .wrap{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+@media(max-width:900px){nav{gap:10px}.grid4{grid-template-columns:repeat(2,1fr)}.heroGrid{grid-template-columns:1fr}.fields{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){.wrap{width:calc(100% - 28px)}.menu{display:block}nav{display:none;position:absolute;top:68px;left:0;right:0;background:#071321;padding:16px 22px;flex-direction:column;align-items:flex-start;border-bottom:1px solid var(--line)}nav.open{display:flex}.grid2,.grid3,.grid4,.stateSteps{grid-template-columns:1fr}.result{grid-template-columns:repeat(2,1fr)}section{padding:52px 0}.hero{padding:55px 0}.ref{flex-direction:column;gap:4px}.ref a{white-space:normal}}
+</style>
 </head>
-
 <body>
-    <div class="container">
-        <nav class="thelwe columns"></nav>
-        <nav class="thelwe columns"></nav>
-        <header class="thelwe columns"></header>
-        <div>
-            <nav class="three columns"></nav>
-            <div class="nine columns"></div>
-            <nav class="thelwe columns"></nav>
-        </div>
+<header><div class="wrap nav"><a class="logo" href="#top">THERMO<b>LAB</b></a><button class="menu" id="menu">☰ Цэс</button><nav id="nav"><a href="#intro">Онол</a><a href="#components">Төхөөрөмж</a><a href="#process">Процесс</a><a href="#diagrams">Диаграмм</a><a href="#analysis">Шинжилгээ</a><a href="#calculator">Тооцоолуур</a><a href="#faq">Асуулт</a></nav></div></header>
+<main id="top">
+<section class="hero"><div class="wrap heroGrid"><div><div class="eyebrow">Инженерийн термодинамик · Судалгааны портфолио</div><h1>Ренкины <span>цикл</span></h1><p>Ус ба усны уурыг ажлын бие болгон ашиглаж дулааны энергийг механик ажил, цаашлаад цахилгаан энерги болгон хувиргах уурын цахилгаан станцын үндсэн цикл.</p><a class="btn" href="#intro">Судалгааг эхлүүлэх ↓</a><a class="btn alt" href="#calculator">АҮК тооцоолох</a></div>
+<div class="heroCard"><svg viewBox="0 0 620 360" role="img" aria-label="Бойлер, турбин, конденсатор, насос бүхий Ренкины цикл"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#59e1dc"/></marker></defs><g fill="none" stroke="#59e1dc" stroke-width="4" marker-end="url(#arrow)"><path d="M166 92H408"/><path d="M490 138V240"/><path d="M408 288H166"/><path d="M86 240V138"/></g><g fill="#15334b" stroke="#79adff" stroke-width="2"><rect x="32" y="45" width="140" height="93" rx="14"/><path d="M410 45H565L540 138H435Z"/><rect x="410" y="240" width="155" height="96" rx="14"/><circle cx="102" cy="288" r="49"/></g><g fill="#eaf3fb" font-size="17" font-weight="700" text-anchor="middle"><text x="102" y="99">БОЙЛЕР</text><text x="487" y="99">ТУРБИН</text><text x="487" y="293">КОНДЕНСАТОР</text><text x="102" y="294">НАСОС</text></g><g fill="#ffc27b" font-size="15" font-weight="700"><text x="255" y="72">Qin · Дулаан өгнө</text><text x="495" y="190">Wt</text><text x="250" y="319">Шингэн ус</text><text x="5" y="190">Wp</text><text x="535" y="30">Wген</text></g><g fill="#a9bdcf" font-size="12"><text x="192" y="116">Өндөр даралттай уур</text><text x="195" y="270">Өндөр даралттай шингэн</text></g></svg><small>Зураг 1. Идеал Ренкины циклийн төхөөрөмжүүдийн бүдүүвч. Сум нь ажлын биеийн урсгалын чиглэлийг харуулна.</small></div></div></section>
+
+<section id="intro"><div class="wrap"><div class="head"><div class="kicker">01 · Онолын үндэс</div><h2>Ренкины цикл гэж юу вэ?</h2><p>Ренкины цикл (Rankine cycle) нь уурын хүчний төхөөрөмжийн термодинамикийн идеал загвар юм. Ажлын бие нь хаалттай системээр эргэлдэхдээ бойлерт дулаан авч, турбинд ажил гаргаж, конденсаторт дулаанаа гадагшлуулж, насосоор анхны даралтаа сэргээнэ.</p></div>
+<div class="grid2"><article class="card"><div class="number">ҮНДСЭН ЗОРИЛГО</div><h3>Дулааны энергийг ажил болгох</h3><p>Түлш, цөмийн урвал, нарны төвлөрүүлэлт, газрын гүний дулаан зэрэг эх үүсвэрээс дулаан авч турбин эргүүлэхэд ашиглана. Генератор механик энергийг цахилгаан энерги болгоно.</p></article><article class="card"><div class="number">ТЕРМОДИНАМИКИЙН ЗАГВАР</div><h3>Нээлттэй төхөөрөмжүүд, хаалттай цикл</h3><p>Бойлер, турбин, конденсатор, насос тус бүр нь урсгалтай нээлттэй систем. Харин ажлын бие нийтдээ нэг хаалттай мөчлөгөөр тасралтгүй эргэлдэнэ.</p></article></div>
+<div class="note"><strong>Чухал ойлголт:</strong> Цикл гэдэг нь ажлын биеийн эцсийн төлөв эхний төлөвтэйгээ ижил болж, термодинамикийн бүх шинж чанар мөчлөгийн дараа сэргээгдэхийг хэлнэ.</div>
+</div></section>
+
+
+<section id="components" class="soft"><div class="wrap"><div class="head"><div class="kicker">02 · Системийн бүрэлдэхүүн</div><h2>Циклийн үндсэн дөрвөн төхөөрөмж</h2><p>Төхөөрөмж бүр өөр өөр энергийн хувиргалт гүйцэтгэнэ. Идеал циклд даралт ба энтальпийн өөрчлөлтөөр тэдгээрийн ажиллагааг илэрхийлдэг.</p></div>
+<div class="grid4"><article class="card"><div class="number">01 · 1 → 2</div><h3>Насос (Pump)</h3><p>Конденсатороос гарсан шингэн усыг бойлерын даралт хүртэл шахна. Насос ажил хэрэглэдэг тул циклд гаднаас ажил өгнө.</p></article><article class="card"><div class="number">02 · 2 → 3</div><h3>Уурын зуух (Boiler)</h3><p>Өндөр даралттай усыг халааж, ууршуулж, шаардлагатай бол хэт халсан уур болгоно. Ажлын биед дулаан өгнө.</p></article><article class="card"><div class="number">03 · 3 → 4</div><h3>Турбин (Turbine)</h3><p>Өндөр даралт, температуртай уур тэлэхдээ турбины голыг эргүүлж механик ажил гаргана.</p></article><article class="card"><div class="number">04 · 4 → 1</div><h3>Конденсатор (Condenser)</h3><p>Турбины гаралтын уурыг хөргөж шингэн болгоно. Ажлын бие дулаанаа хөргөх орчинд өгнө.</p></article></div>
+<div class="note good"><strong>Яагаад насосоор шингэн шахдаг вэ?</strong> Шингэний хувийн эзлэхүүн маш бага тул шахах ажил бага байдаг. Харин уурыг шууд шахахад их хэмжээний ажил шаардагдана.</div></div></section>
+
+<section id="process"><div class="wrap"><div class="head"><div class="kicker">03 · Дөрвөн термодинамик процесс</div><h2>Төлөвийн цэгүүд ба процессын дараалал</h2><p>Идеал Ренкины цикл нь 1–2–3–4 гэсэн дөрвөн үндсэн төлөвөөр тодорхойлогдоно.</p></div>
+<div class="stateSteps"><div class="state"><b>1-р төлөв</b><strong>Конденсаторын гаралт</strong><span>Бага даралттай ханасан шингэн</span></div><div class="state"><b>2-р төлөв</b><strong>Насосны гаралт</strong><span>Өндөр даралттай шахсан шингэн</span></div><div class="state"><b>3-р төлөв</b><strong>Бойлерын гаралт</strong><span>Өндөр даралттай уур</span></div><div class="state"><b>4-р төлөв</b><strong>Турбины гаралт</strong><span>Бага даралттай нойтон уур байж болно</span></div></div>
+<div style="height:16px"></div><div class="tableWrap"><table><thead><tr><th>Процесс</th><th>Төхөөрөмж</th><th>Термодинамик нөхцөл</th><th>Энергийн өөрчлөлт</th></tr></thead><tbody>
+<tr><td><strong>1 → 2</strong></td><td>Насос</td><td>Изоэнтроп шахалт, s₁ = s₂</td><td>Ажил орно: wp = h₂ − h₁</td></tr>
+<tr><td><strong>2 → 3</strong></td><td>Бойлер</td><td>Тогтмол даралт, P₂ = P₃</td><td>Дулаан орно: qin = h₃ − h₂</td></tr>
+<tr><td><strong>3 → 4</strong></td><td>Турбин</td><td>Изоэнтроп тэлэлт, s₃ = s₄</td><td>Ажил гарна: wt = h₃ − h₄</td></tr>
+<tr><td><strong>4 → 1</strong></td><td>Конденсатор</td><td>Тогтмол даралт, P₄ = P₁</td><td>Дулаан гарна: qout = h₄ − h₁</td></tr>
+</tbody></table></div>
+<div class="grid2" style="margin-top:16px"><article class="card"><h3>Изоэнтроп процесс гэж юу вэ?</h3><p>Идеал адиабат ба эргэх процессын үед энтропи тогтмол байна. Бодит төхөөрөмжид үрэлт, эргэлт буцалтгүй үзэгдлээс шалтгаалан энтропи өснө.</p></article><article class="card"><h3>Изобар процесс гэж юу вэ?</h3><p>Даралт тогтмол байх процессыг хэлнэ. Идеал бойлер ба конденсаторт дулаан солилцоо явагдахдаа даралтыг тогтмол гэж үздэг.</p></article></div></div></section>
+
+<section id="diagrams" class="soft"><div class="wrap"><div class="head"><div class="kicker">04 · Термодинамикийн диаграмм</div><h2>Ренкины циклийг диаграммаар ойлгох</h2><p>Төлөвийн өөрчлөлтийг температур–энтропи, даралт–эзлэхүүн, энтальпи–энтропийн диаграммаар дүрслэнэ. Доорх товчоор диаграммын тайлбарыг сольж үзнэ.</p></div>
+
+<style>
+#diagrams {
+  padding: 60px 20px;
+  color: #e5e7eb;
+}
+#diagrams .diagram-header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+#diagrams .diagram-header h2 {
+  font-size: clamp(25px, 4vw, 36px);
+  color: #fff;
+}
+#diagrams .diagram-header p {
+  color: #94a3b8;
+}
+#diagrams .diagram-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 25px;
+}
+#diagrams .diagram-tabs button {
+  padding: 11px 25px;
+  border: 1px solid #334155;
+  border-radius: 9px;
+  background: #172033;
+  color: #cbd5e1;
+  cursor: pointer;
+  font-weight: 700;
+  transition: .25s;
+}
+#diagrams .diagram-tabs button:hover,
+#diagrams .diagram-tabs button.active {
+  background: #0891b2;
+  border-color: #22d3ee;
+  color: white;
+}
+#diagrams .diagram-panel {
+  display: none;
+  animation: diagramFade .35s ease;
+}
+#diagrams .diagram-panel.active {
+  display: block;
+}
+@keyframes diagramFade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+#diagrams .diagram-card {
+  background: #111c2e;
+  border: 1px solid #26364d;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+#diagrams .diagram-card h3 {
+  color: #67e8f9;
+  margin: 0 0 6px;
+}
+#diagrams .diagram-card > p {
+  color: #94a3b8;
+  margin-bottom: 15px;
+}
+#diagrams svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 300px;
+}
+#diagrams .axis {
+  stroke: #cbd5e1;
+  stroke-width: 2;
+  fill: none;
+}
+#diagrams .gridline {
+  stroke: #334155;
+  stroke-width: 1;
+  stroke-dasharray: 4 6;
+  fill: none;
+}
+#diagrams .dome {
+  stroke: #a78bfa;
+  stroke-width: 3;
+  fill: rgba(167,139,250,.08);
+}
+#diagrams .cycle {
+  stroke: #22d3ee;
+  stroke-width: 3.5;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#diagrams .heat {
+  stroke: #fb923c;
+  stroke-width: 3.5;
+  fill: none;
+  stroke-linecap: round;
+}
+#diagrams .actual {
+  stroke: #f472b6;
+  stroke-width: 3;
+  stroke-dasharray: 8 6;
+  fill: none;
+}
+#diagrams .ideal {
+  stroke: #a78bfa;
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+  fill: none;
+}
+#diagrams .point {
+  fill: #22d3ee;
+  stroke: #fff;
+  stroke-width: 2;
+}
+#diagrams .actual-point {
+  fill: #f472b6;
+  stroke: #fff;
+  stroke-width: 2;
+}
+#diagrams .axisLabel {
+  fill: #fff;
+  font-size: 21px;
+  font-weight: bold;
+}
+#diagrams .diagramText {
+  fill: #cbd5e1;
+  font-size: 14px;
+}
+#diagrams .pointLabel {
+  fill: #fff;
+  font-size: 17px;
+  font-weight: bold;
+}
+#diagrams .legend {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+#diagrams .legendItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #cbd5e1;
+  font-size: 13px;
+}
+#diagrams .legendLine {
+  width: 25px;
+  height: 3px;
+  display: inline-block;
+  border-radius: 4px;
+}
+#diagrams .diagram-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(190px,1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+#diagrams .infoBox {
+  background: #17253a;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 14px;
+}
+#diagrams .infoBox strong {
+  display: block;
+  color: #67e8f9;
+  margin-bottom: 6px;
+}
+#diagrams .infoBox span {
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.6;
+}
+#diagrams .diagram-note {
+  background: #17253a;
+  border-left: 4px solid #22d3ee;
+  padding: 16px;
+  border-radius: 8px;
+  color: #cbd5e1;
+  line-height: 1.7;
+  margin-top: 18px;
+}
+@media(max-width:600px) {
+  #diagrams { padding: 40px 10px; }
+  #diagrams .diagram-card { padding: 10px; }
+  #diagrams .diagramText { font-size: 12px; }
+  #diagrams .diagram-tabs button { padding: 10px 17px; }
+}
+</style>
+
+<section id="diagrams">
+
+  <div class="diagram-header">
+    <h2>Rankine Cycle — Термодинамик диаграммууд</h2>
+    <p>Уурын цахилгаан станцын термодинамик процессыг графикаар дүрслэх нь</p>
+  </div>
+
+  <div class="diagram-tabs">
+    <button class="active" data-diagram="ts">T–s диаграмм</button>
+    <button data-diagram="pv">P–v диаграмм</button>
+    <button data-diagram="hs">h–s диаграмм</button>
+  </div>
+
+  <!-- T-S DIAGRAM -->
+  <div class="diagram-panel active" id="ts">
+
+    <div class="diagram-info">
+      <div class="infoBox">
+        <strong>1 → 2 Насос</strong>
+        <span>Шингэнийг өндөр даралт хүртэл шахна.</span>
+      </div>
+      <div class="infoBox">
+        <strong>2 → 3 Уур үүсгүүр</strong>
+        <span>Тогтмол даралтад дулаан өгч уур үүсгэнэ.</span>
+      </div>
+      <div class="infoBox">
+        <strong>3 → 4 Турбин</strong>
+        <span>Уур тэлж, механик ажил гаргана.</span>
+      </div>
+      <div class="infoBox">
+        <strong>4 → 1 Конденсатор</strong>
+        <span>Дулаан гадагшлуулж усыг конденсацлуулна.</span>
+      </div>
     </div>
 
-</body>
+    <div class="diagram-card">
+      <h3>T–s диаграмм</h3>
+      <p>Температур ба хувийн энтропийн хамаарал</p>
 
-</html>
+      <svg viewBox="0 0 800 490">
+        <defs>
+          <marker id="tsArrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0 0 L6 3 L0 6" fill="none" stroke="#22d3ee" stroke-width="1.5"/>
+          </marker>
+          <marker id="tsHeatArrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0 0 L6 3 L0 6" fill="none" stroke="#fb923c" stroke-width="1.5"/>
+          </marker>
+        </defs>
+
+        <g class="gridline">
+          <path d="M100 80 V410 M250 80 V410 M400 80 V410 M550 80 V410 M700 80 V410"/>
+          <path d="M100 100 H700 M100 180 H700 M100 260 H700 M100 340 H700 M100 410 H700"/>
+        </g>
+
+        <path class="axis" d="M100 410 V55 M100 410 H730"/>
+        <text class="axisLabel" x="65" y="65">T</text>
+        <text class="axisLabel" x="710" y="445">s</text>
+
+        <!-- Saturation dome -->
+        <path class="dome"
+          d="M185 370 C230 315 270 235 345 170
+             C390 130 430 130 470 170
+             C535 245 580 315 635 370"/>
+
+        <text class="diagramText" x="330" y="125">Ханалтын муж</text>
+        <text class="diagramText" x="210" y="290">Нойтон уур</text>
+        <text class="diagramText" x="535" y="290">Хэт халсан уур</text>
+
+        <!-- Processes -->
+        <path class="cycle" d="M205 365 L205 345" marker-end="url(#tsArrow)"/>
+        <path class="heat" d="M205 345 Q220 245 420 165 Q500 125 590 115"
+          marker-end="url(#tsHeatArrow)"/>
+        <path class="cycle" d="M590 115 L590 345" marker-end="url(#tsArrow)"/>
+        <path class="heat" d="M590 345 Q400 385 205 365" marker-end="url(#tsHeatArrow)"/>
+
+        <!-- State points -->
+        <circle class="point" cx="205" cy="365" r="7"/>
+        <circle class="point" cx="205" cy="345" r="7"/>
+        <circle class="point" cx="590" cy="115" r="7"/>
+        <circle class="point" cx="590" cy="345" r="7"/>
+
+        <text class="pointLabel" x="180" y="390">1</text>
+        <text class="pointLabel" x="175" y="330">2</text>
+        <text class="pointLabel" x="605" y="110">3</text>
+        <text class="pointLabel" x="605" y="365">4</text>
+
+        <text class="diagramText" x="115" y="320">Насос</text>
+        <text class="diagramText" x="365" y="145">Q₁ — Дулаан өгөх</text>
+        <text class="diagramText" x="610" y="225">Турбин</text>
+        <text class="diagramText" x="360" y="400">Q₂ — Дулаан алдах</text>
+      </svg>
+
+      <div class="legend">
+        <div class="legendItem"><span class="legendLine" style="background:#22d3ee"></span>Ажлын процесс</div>
+        <div class="legendItem"><span class="legendLine" style="background:#fb923c"></span>Дулаан солилцоо</div>
+        <div class="legendItem"><span class="legendLine" style="background:#a78bfa"></span>Ханалтын муруй</div>
+      </div>
+    </div>
+
+    <div class="diagram-note">
+      <strong>Онолын тайлбар:</strong> T–s диаграммд босоо тэнхлэгт температур T,
+      хэвтээ тэнхлэгт хувийн энтропи s байрлана. Идеал турбины тэлэлт
+      изоэнтроп процесс тул энтропи тогтмол байна.
+    </div>
+  </div>
+
+  <!-- P-V DIAGRAM -->
+  <div class="diagram-panel" id="pv">
+
+    <div class="diagram-info">
+      <div class="infoBox">
+        <strong>1 → 2 Насос</strong>
+        <span>Даралт өсөж, хувийн эзлэхүүн бага зэрэг буурна.</span>
+      </div>
+      <div class="infoBox">
+        <strong>2 → 3 Уур үүсгүүр</strong>
+        <span>Өндөр даралтад ус халааж уур болгоно.</span>
+      </div>
+      <div class="infoBox">
+        <strong>3 → 4 Турбин</strong>
+        <span>Уур тэлж, даралт буурч хувийн эзлэхүүн нэмэгдэнэ.</span>
+      </div>
+      <div class="infoBox">
+        <strong>4 → 1 Конденсатор</strong>
+        <span>Дулаан гадагшлуулж усыг шингэн төлөвт оруулна.</span>
+      </div>
+    </div>
+
+    <div class="diagram-card">
+      <h3>P–v диаграмм</h3>
+      <p>Даралт ба хувийн эзлэхүүний хамаарал</p>
+
+      <svg viewBox="0 0 800 490">
+        <defs>
+          <marker id="pvArrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0 0 L6 3 L0 6" fill="none" stroke="#22d3ee" stroke-width="1.5"/>
+          </marker>
+          <marker id="pvHeatArrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0 0 L6 3 L0 6" fill="none" stroke="#fb923c" stroke-width="1.5"/>
+          </marker>
+        </defs>
+
+        <g class="gridline">
+          <path d="M100 70 V410 M250 70 V410 M400 70 V410 M550 70 V410 M700 70 V410"/>
+          <path d="M100 100 H700 M100 180 H700 M100 260 H700 M100 340 H700 M100 410 H700"/>
+        </g>
+
+        <path class="axis" d="M100 410 V55 M100 410 H730"/>
+        <text class="axisLabel" x="65" y="65">P</text>
+        <text class="axisLabel" x="710" y="445">v</text>
+
+        <path class="dome"
+          d="M185 370 C225 315 270 235 345 170
+             C390 130 425 125 455 165
+             C510 230 565 305 635 370"/>
+
+        <text class="diagramText" x="330" y="125">Ханалтын муж</text>
+        <text class="diagramText" x="220" y="295">Нойтон уур</text>
+        <text class="diagramText" x="535" y="285">Хэт халсан уур</text>
+
+        <path d="M145 165 H660" stroke="#a78bfa" stroke-width="2" stroke-dasharray="7 6"/>
+        <path d="M145 365 H660" stroke="#f472b6" stroke-width="2" stroke-dasharray="7 6"/>
+
+        <text class="diagramText" x="650" y="150" text-anchor="end">P₂ = P₃</text>
+        <text class="diagramText" x="650" y="355" text-anchor="end">P₁ = P₄</text>
+
+        <path class="cycle" d="M205 365 L190 165" marker-end="url(#pvArrow)"/>
+        <path class="heat" d="M190 165 L590 165" marker-end="url(#pvHeatArrow)"/>
+        <path class="cycle" d="M590 165 C620 215 610 300 570 365" marker-end="url(#pvArrow)"/>
+        <path class="heat" d="M570 365 L205 365" marker-end="url(#pvHeatArrow)"/>
+
+        <circle class="point" cx="205" cy="365" r="7"/>
+        <circle class="point" cx="190" cy="165" r="7"/>
+        <circle class="point" cx="590" cy="165" r="7"/>
+        <circle class="point" cx="570" cy="365" r="7"/>
+
+        <text class="pointLabel" x="215" y="390">1</text>
+        <text class="pointLabel" x="165" y="150">2</text>
+        <text class="pointLabel" x="600" y="150">3</text>
+        <text class="pointLabel" x="580" y="390">4</text>
+
+        <text class="diagramText" x="110" y="255">Насос</text>
+        <text class="diagramText" x="370" y="145">Q₁</text>
+        <text class="diagramText" x="620" y="265">Турбин</text>
+        <text class="diagramText" x="350" y="390">Q₂</text>
+      </svg>
+
+      <div class="legend">
+        <div class="legendItem"><span class="legendLine" style="background:#22d3ee"></span>Ажлын процесс</div>
+        <div class="legendItem"><span class="legendLine" style="background:#fb923c"></span>Дулаан солилцоо</div>
+        <div class="legendItem"><span class="legendLine" style="background:#a78bfa"></span>Өндөр даралт</div>
+        <div class="legendItem"><span class="legendLine" style="background:#f472b6"></span>Нам даралт</div>
+      </div>
+    </div>
+
+    <div class="diagram-note">
+      <strong>Онолын тайлбар:</strong> P–v диаграммд босоо тэнхлэгт даралт P,
+      хэвтээ тэнхлэгт хувийн эзлэхүүн v байрлана. Насосны үед даралт өсөж,
+      турбины үед уур тэлснээр даралт буурна.
+    </div>
+  </div>
+
+  <!-- H-S DIAGRAM -->
+  <div class="diagram-panel" id="hs">
+
+    <div class="diagram-info">
+      <div class="infoBox">
+        <strong>1 → 2 Насос</strong>
+        <span>Шингэний энтальпи бага хэмжээгээр нэмэгдэнэ.</span>
+      </div>
+      <div class="infoBox">
+        <strong>2 → 3 Уур үүсгүүр</strong>
+        <span>Дулаан авснаар энтальпи болон энтропи өснө.</span>
+      </div>
+      <div class="infoBox">
+        <strong>3 → 4 Турбин</strong>
+        <span>Энтальпи буурч, ажил гарган авна.</span>
+      </div>
+      <div class="infoBox">
+        <strong>4 → 1 Конденсатор</strong>
+        <span>Дулаан алдаж, энтальпи буурна.</span>
+      </div>
+    </div>
+
+    <div class="diagram-card">
+      <h3>h–s диаграмм (Mollier diagram)</h3>
+      <p>Энтальпи ба хувийн энтропийн хамаарал</p>
+
+      <svg viewBox="0 0 800 490">
+        <defs>
+          <marker id="hsArrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0 0 L6 3 L0 6" fill="none" stroke="#22d3ee" stroke-width="1.5"/>
+          </marker>
+          <marker id="hsHeatArrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0 0 L6 3 L0 6" fill="none" stroke="#fb923c" stroke-width="1.5"/>
+          </marker>
+        </defs>
+
+        <g class="gridline">
+          <path d="M100 70 V410 M250 70 V410 M400 70 V410 M550 70 V410 M700 70 V410"/>
+          <path d="M100 100 H700 M100 180 H700 M100 260 H700 M100 340 H700 M100 410 H700"/>
+        </g>
+
+        <path class="axis" d="M100 410 V55 M100 410 H730"/>
+        <text class="axisLabel" x="65" y="65">h</text>
+        <text class="axisLabel" x="710" y="445">s</text>
+
+        <path class="dome"
+          d="M175 370 C215 315 270 235 350 165
+             C400 125 435 120 470 165
+             C520 230 570 310 640 370"/>
+
+        <text class="diagramText" x="340" y="120">Ханалтын муж</text>
+        <text class="diagramText" x="225" y="290">Нойтон уур</text>
+        <text class="diagramText" x="545" y="280">Хэт халсан уур</text>
+
+        <!-- Ideal cycle -->
+        <path class="cycle" d="M205 365 L205 345" marker-end="url(#hsArrow)"/>
+        <path class="heat" d="M205 345 L590 115" marker-end="url(#hsHeatArrow)"/>
+        <path class="cycle" d="M590 115 L590 345" marker-end="url(#hsArrow)"/>
+        <path class="heat" d="M590 345 L205 365" marker-end="url(#hsHeatArrow)"/>
+
+        <!-- Actual turbine expansion -->
+        <path class="actual" d="M590 115 Q625 235 640 325" marker-end="url(#hsArrow)"/>
+
+        <!-- Isentropic line -->
+        <path class="ideal" d="M590 115 V345"/>
+        <text x="520" y="245" fill="#a78bfa" font-size="14">s = const</text>
+
+        <!-- State points -->
+        <circle class="point" cx="205" cy="365" r="7"/>
+        <circle class="point" cx="205" cy="345" r="7"/>
+        <circle class="point" cx="590" cy="115" r="7"/>
+        <circle class="point" cx="590" cy="345" r="7"/>
+        <circle class="actual-point" cx="640" cy="325" r="7"/>
+
+        <text class="pointLabel" x="180" y="390">1</text>
+        <text class="pointLabel" x="175" y="335">2</text>
+        <text class="pointLabel" x="600" y="105">3</text>
+        <text class="pointLabel" x="565" y="365">4s</text>
+        <text x="650" y="330" fill="#f472b6" font-size="16" font-weight="bold">4a</text>
+
+        <text class="diagramText" x="120" y="320">Насос</text>
+        <text class="diagramText" x="370" y="190">Q₁ — Дулаан өгөх</text>
+        <text class="diagramText" x="610" y="210">Турбин</text>
+        <text class="diagramText" x="350" y="390">Q₂ — Дулаан алдах</text>
+      </svg>
+
+      <div class="legend">
+        <div class="legendItem"><span class="legendLine" style="background:#22d3ee"></span>Идеал цикл</div>
+        <div class="legendItem"><span class="legendLine" style="background:#fb923c"></span>Дулаан солилцоо</div>
+        <div class="legendItem"><span class="legendLine" style="background:#a78bfa"></span>Изоэнтроп процесс</div>
+        <div class="legendItem"><span class="legendLine" style="background:#f472b6"></span>Бодит турбин</div>
+      </div>
+    </div>
+
+    <div class="diagram-note">
+      <strong>Онолын тайлбар:</strong> h–s диаграммд босоо тэнхлэгт энтальпи h,
+      хэвтээ тэнхлэгт хувийн энтропи s байрлана. 3 → 4s нь идеал
+      изоэнтроп тэлэлт, 3 → 4a нь бодит турбины тэлэлтийг илэрхийлнэ.
+      Бодит турбинд энтропи нэмэгдэж, гаралтын энтальпи идеал тохиолдлоос өндөр байна.
+    </div>
+  </div>
+
+</section>
+
+<script>
+(function () {
+  const section = document.getElementById('diagrams');
+  if (!section || section.dataset.initialized === 'true') return;
+
+  section.dataset.initialized = 'true';
+
+  const buttons = section.querySelectorAll('.diagram-tabs button');
+  const panels = section.querySelectorAll('.diagram-panel');
+
+  buttons.forEach(button => {
+    button.addEventListener('click', () => {
+      const target = button.dataset.diagram;
+
+      buttons.forEach(item => item.classList.remove('active'));
+      panels.forEach(panel => panel.classList.remove('active'));
+
+      button.classList.add('active');
+
+      const selectedPanel = section.querySelector('#' + target);
+      if (selectedPanel) {
+        selectedPanel.classList.add('active');
+      }
+    });
+  });
+})();
+</script>
+
+</div></section>
+
+
+<section id="analysis"><div class="wrap"><div class="head"><div class="kicker">05 · Энергийн баланс ба АҮК</div><h2>Ренкиний циклийн термодинамик тооцоо</h2><p>Тогтсон горимын урсгалын энергийн балансыг ашиглан нэгж масст ноогдох дулаан, ажил болон дулааны ашигт үйлийн коэффициентийг тодорхойлно.</p></div>
+<div class="grid2"><article class="card"><h3>Турбины хувийн ажил</h3><div class="equation">w<sub>t</sub> = h₃ − h₄</div><p>Турбинд уур тэлэх үед гаргаж буй ажил. Нэгж нь кЖ/кг.</p></article><article class="card"><h3>Насосны хувийн ажил</h3><div class="equation">w<sub>p</sub> = h₂ − h₁</div><p>Шингэнийг өндөр даралт руу шахахад шаардагдах ажил. Нэгж нь кЖ/кг.</p></article><article class="card"><h3>Бойлерт өгсөн дулаан</h3><div class="equation">q<sub>in</sub> = h₃ − h₂</div><p>Усыг халааж уур болгоход ажлын биед өгсөн дулаан.</p></article><article class="card"><h3>Конденсаторт алдсан дулаан</h3><div class="equation">q<sub>out</sub> = h₄ − h₁</div><p>Турбины гаралтын уураас хөргөх орчинд шилжсэн дулаан.</p></article></div>
+<div class="grid2" style="margin-top:15px"><article class="card"><h3>Цэвэр ажил</h3><div class="equation">w<sub>net</sub> = w<sub>t</sub> − w<sub>p</sub></div><p>Турбины ажлаас насосны ажлыг хассан хэмжээ.</p></article><article class="card"><h3>Дулааны АҮК</h3><div class="equation">η<sub>th</sub> = w<sub>net</sub> / q<sub>in</sub> × 100%</div><p>Өгсөн дулааны хэдэн хувь нь цэвэр ажил болж хувирсныг харуулна.</p></article></div>
+<div class="note good"><strong>Энергийн баланс:</strong> wnet = qin − qout. Идеал циклд циклээр авсан цэвэр дулаан нь циклээр гаргасан цэвэр ажилтай тэнцэнэ.</div>
+<div class="panel"><h3>Тооцоонд хэрэглэгдэх төлөвийн шинж чанарууд</h3><p class="muted">Усны уурын хүснэгт эсвэл найдвартай термодинамик программ ашиглан h₁, h₂, h₃, h₄ утгуудыг тодорхойлно. Даралт, температурын утгыг өгөгдсөн төлөвтэй тааруулна.</p><div class="equation">h = h(P,T) &nbsp; эсвэл &nbsp; h = h(P,s)</div><p class="muted">Нэгжүүд: даралт — кПа эсвэл МПа; температур — °C эсвэл K; энтальпи — кЖ/кг; энтропи — кЖ/(кг·K).</p></div>
+</div></section>
+
+<section id="calculator" class="soft"><div class="wrap"><div class="head"><div class="kicker">06 · Интерактив тооцоолуур</div><h2>Ренкиний циклийн АҮК тооцоолох</h2><p>Уурын хүснэгтээс авсан энтальпийн утгуудаа оруулж турбины ажил, насосны ажил, өгсөн дулаан болон дулааны АҮК-ийг тооцоолно.</p></div>
+<div class="calc"><div class="fields"><div class="field"><label for="h1">h₁ · Конденсаторын гаралт (кЖ/кг)</label><input id="h1" type="number" step="any" value="191.8"></div><div class="field"><label for="h2">h₂ · Насосны гаралт (кЖ/кг)</label><input id="h2" type="number" step="any" value="194.0"></div><div class="field"><label for="h3">h₃ · Турбины оролт (кЖ/кг)</label><input id="h3" type="number" step="any" value="3231.7"></div><div class="field"><label for="h4">h₄ · Турбины гаралт (кЖ/кг)</label><input id="h4" type="number" step="any" value="2247.0"></div></div>
+<div class="calcActions"><button class="btn" id="calc">Тооцоолох</button><button class="btn alt" id="reset" type="button">Жишиг утга сэргээх</button></div>
+<div class="result"><div class="metric"><small>Турбины ажил wt</small><strong id="wt">—</strong><small>кЖ/кг</small></div><div class="metric"><small>Насосны ажил wp</small><strong id="wp">—</strong><small>кЖ/кг</small></div><div class="metric"><small>Өгсөн дулаан qin</small><strong id="qin">—</strong><small>кЖ/кг</small></div><div class="metric"><small>Дулааны АҮК</small><strong id="eta">—</strong></div></div><p id="calcMsg" aria-live="polite">Энтальпийн утгуудыг оруулна уу.</p></div>
+<div class="panel" style="margin-top:17px"><h3>Тооцоолох дараалал</h3><ol class="muted"><li>Өгөгдсөн даралт, температурын дагуу 1 ба 3-р төлөвийн шинж чанарыг уурын хүснэгтээс олно.</li><li>Насосны хувьд h₂ ≈ h₁ + v₁(P₂ − P₁) томьёогоор ойролцоолж болно. Даралтыг кПа, v-г м³/кг авбал үр дүн кЖ/кг гарна.</li><li>Турбины изоэнтроп нөхцөлд s₄s = s₃, гаралтын даралт P₄-ийг ашиглан h₄s-ийг олно.</li><li>h₁, h₂, h₃, h₄ утгуудаа оруулж дээрх томьёогоор АҮК-ийг бодно.</li></ol></div></div></section>
+
+
+<section id="improvements"><div class="wrap"><div class="head"><div class="kicker">07 · Циклийг сайжруулах аргууд</div><h2>Ренкины циклийн үр ашгийг хэрхэн нэмэгдүүлэх вэ?</h2><p>Циклийн АҮК-ийг өсгөхийн тулд дулаан нэмэх дундаж температурыг өсгөх, дулаан зайлуулах дундаж температурыг бууруулах чиглэлээр сайжруулалт хийдэг.</p></div>
+<div class="grid3"><article class="card"><div class="number">01 · SUPERHEATING</div><h3>Уурыг хэт халаах</h3><p>Турбины оролтын температурыг нэмэгдүүлж дундаж дулаан авах температурыг өсгөнө. Турбины гаралтын чийгшлийг багасгах боломжтой.</p></article><article class="card"><div class="number">02 · REHEATING</div><h3>Завсрын дахин халаалт</h3><p>Уурыг турбинд хэсэгчлэн тэлүүлээд бойлерт буцаан халааж, дараа нь дахин тэлүүлнэ. Турбины сүүлийн шатны чийгшлийг бууруулж болно.</p></article><article class="card"><div class="number">03 · REGENERATION</div><h3>Тэжээлийн усыг урьдчилан халаах</h3><p>Турбинаас тодорхой хэмжээний уур авч тэжээлийн усыг халаана. Бойлерт гаднаас өгөх дулааны хэрэгцээг бууруулна.</p></article><article class="card"><div class="number">04 · LOWER CONDENSER P</div><h3>Конденсаторын даралтыг бууруулах</h3><p>Турбины тэлэлтийн ажлыг нэмэгдүүлж болох ч уурын чийгшил болон хөргөлтийн нөхцөлийг шалгах шаардлагатай.</p></article><article class="card"><div class="number">05 · HIGHER BOILER P</div><h3>Бойлерын даралтыг нэмэгдүүлэх</h3><p>Дулаан нэмэх дундаж температурыг өсгөж болох ч турбины гаралтын чийгшил ихсэх эрсдэлтэй.</p></article><article class="card"><div class="number">06 · LOSSES</div><h3>Алдагдлыг бууруулах</h3><p>Турбин, насосны үр ашиг, дулаан тусгаарлалт, даралтын уналт, генератор болон туслах төхөөрөмжийн зарцуулалтыг сайжруулна.</p></article></div></div></section>
+
+<section class="soft" id="real"><div class="wrap"><div class="head"><div class="kicker">08 · Идеал ба бодит цикл</div><h2>Бодит станц яагаад идеал биш вэ?</h2><p>Идеал цикл нь тооцоог хялбарчлах загвар. Бодит төхөөрөмжид үрэлт, даралтын уналт, дулаан алдагдал, механик болон цахилгаан алдагдал бий.</p></div><div class="tableWrap"><table><thead><tr><th>Үзүүлэлт</th><th>Идеал цикл</th><th>Бодит цикл</th></tr></thead><tbody><tr><td><strong>Турбин</strong></td><td>Адиабат, эргэх боломжтой; s₃=s₄s</td><td>Үрэлт, эргэлт буцалтгүй тэлэлттэй; s₄&gt;s₃</td></tr><tr><td><strong>Насос</strong></td><td>Изоэнтроп шахалт</td><td>Шахалтын үр ашиг 100%-аас бага</td></tr><tr><td><strong>Бойлер/конденсатор</strong></td><td>Даралтын уналтгүй гэж үзнэ</td><td>Хоолой, дулаан солилцуурт даралтын уналт гарна</td></tr><tr><td><strong>Дулаан солилцоо</strong></td><td>Орчинд дулаан алдахгүй гэж үзэж болно</td><td>Тусгаарлалт төгс биш, дулаан алдагдана</td></tr><tr><td><strong>Цахилгаан гарц</strong></td><td>Цэвэр циклын ажлаар үнэлнэ</td><td>Генератор болон туслах тоноглолын алдагдал хасагдана</td></tr></tbody></table></div><div class="note"><strong>Анхаарах:</strong> Бодит станцын нийт цахилгаан АҮК нь зөвхөн идеал Ренкины циклийн дулааны АҮК-тэй адил биш. Бойлерын үр ашиг, турбин-генераторын үр ашиг, насос ба туслах хэрэглээг хамтад нь авч үзнэ.</div></div></section>
+
+<section id="applications"><div class="wrap"><div class="head"><div class="kicker">09 · Хэрэглээ</div><h2>Ренкины цикл хаана ашиглагддаг вэ?</h2></div><div class="grid4"><article class="card"><h3>Дулааны цахилгаан станц</h3><p>Нүүрс, байгалийн хий, биомасс зэрэг түлшний дулаанаар уур гаргана.</p></article><article class="card"><h3>Цөмийн станц</h3><p>Реакторын дулааныг уурын циклийн тусламжтай цахилгаан болгоно.</p></article><article class="card"><h3>Нарны дулааны станц</h3><p>Төвлөрүүлсэн нарны дулаанаар ажлын биеийг халаана.</p></article><article class="card"><h3>Геотермаль станц</h3><p>Газрын гүний дулаанаар уур эсвэл хоёрдогч ажлын биеийг халаана.</p></article></div></div></section>
+
+<section id="faq" class="soft"><div class="wrap"><div class="head"><div class="kicker">10 · Давтлага</div><h2>Шалгалтад түгээмэл асуудаг асуултууд</h2><p>Эдгээр асуултаар үндсэн ойлголтоо шалгаарай.</p></div>
+<details><summary>1. Ренкины цикл ямар 4 процессоос бүрдэх вэ?</summary><p>Изоэнтроп шахалт (1–2), тогтмол даралттай дулаан өгөх (2–3), изоэнтроп тэлэлт (3–4), тогтмол даралттай дулаан зайлуулах (4–1).</p></details>
+<details><summary>2. Насосны ажил яагаад бага байдаг вэ?</summary><p>Насос шингэн усыг шахдаг. Шингэний хувийн эзлэхүүн уурынхаас маш бага тул wp ≈ v(P₂−P₁) гэсэн ойролцооллоор насосны ажил бага гардаг.</p></details>
+<details><summary>3. Турбины гаралтад уур яагаад чийгтэй болдог вэ?</summary><p>Уур тэлж температур, даралт буурахад ханалтын бөмбөгөр бүс рүү орж хэсэгчлэн конденсацлагдаж болно. Чийгтэй уурын дуслууд турбины ирэнд элэгдэл үүсгэх эрсдэлтэй.</p></details>
+<details><summary>4. Уурын хуурайшилтын зэрэг x гэж юу вэ?</summary><p>Хоёр фазын нойтон уур дахь уурын массын шингэн ба уурын нийт масст эзлэх харьцаа. x=0 бол ханасан шингэн, x=1 бол хуурай ханасан уур.</p></details>
+<details><summary>5. Ренкины циклийн АҮК-ийг өсгөх үндсэн аргууд юу вэ?</summary><p>Уурыг хэт халаах, завсрын дахин халаалт хийх, тэжээлийн усыг регенератив урьдчилан халаах, конденсаторын даралтыг зохистой бууруулах зэрэг.</p></details>
+<details><summary>6. Карногийн циклээс Ренкины цикл юугаараа ялгаатай вэ?</summary><p>Карногийн цикл нь онолын хамгийн их үр ашгийн жишиг боловч уурын хүчний станцад нойтон уурыг шахах шаардлага, бодит төхөөрөмжийн нөхцөлөөс шалтгаалан хэрэглэхэд тохиромжгүй. Ренкины цикл шингэн усыг насосоор шахдаг тул практикт илүү тохиромжтой.</p></details>
+</div></section>
+
+<section id="sources"><div class="wrap"><div class="head"><div class="kicker">11 · Ном зүй ба эх сурвалж</div><h2>Цааш судлах материал</h2><p>Тооцооны үед ус ба уурын термодинамик шинж чанарын хүснэгтийг ашиглаж, эх сурвалжаа тайландаа тодорхой тэмдэглэнэ.</p></div><div class="refs">
+<div class="ref"><div><strong>Thermodynamics: An Engineering Approach - 9th Ed. by Çengel et al.</strong><br><span>CHAPTER-10</span></div><a href="https://studylib.net/doc/27760096/pdfcoffee.com-engineering-thermodynamics-by-cengel-boles-..." target="_blank" rel="noopener">Энд дарна уу↗</a></div>
+</div><div class="note good"><strong>Тайлан бичих зөвлөмж:</strong> Бодлогын тооцоонд ашигласан даралт, температур, энтальпи, энтропийн утгын эх сурвалж, хүснэгтийн төлөв болон нэгжийг заавал бичээрэй.</div></div></section>
+
+<section class="soft"><div class="wrap"><div class="head"><div class="kicker">Суралцагчийн портфолио</div><h2>Оюутны мэдээлэл</h2><p>Энэ хэсгийн мэдээллийг өөрийн нэр, сургууль, анги, багшийн нэрээр солиорой.</p></div><div class="grid3"><div class="card"><span class="number">ОЮУТАН</span><h3>Таны нэр</h3><p>Оюутны нэрээ энд оруулна.</p></div><div class="card"><span class="number">ХИЧЭЭЛ</span><h3>Инженерийн термодинамик</h3><p>Хөтөлбөр / ангиа оруулна.</p></div><div class="card"><span class="number">СЭДЭВ</span><h3>Ренкины цикл</h3><p>Бие даалт · Судалгааны портфолио · 2026</p></div></div></div></section>
+</main>
+<footer><div class="wrap"><span>THERMOLAB · Rankine Cycle Portfolio</span><span>Инженерийн термодинамикийн сургалтын веб төсөл · 2026</span></div></footer>
+<script>
+const menu=document.getElementById('menu'),nav=document.getElementById('nav');
+menu.addEventListener('click',()=>nav.classList.toggle('open'));
+nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>nav.classList.remove('open')));
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{
+ document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+ document.querySelectorAll('.tabPanel').forEach(p=>p.classList.remove('active'));
+ btn.classList.add('active');document.getElementById(btn.dataset.tab).classList.add('active');
+}));
+const defaults={h1:191.8,h2:194.0,h3:3231.7,h4:2247.0};
+function calculate(){
+ const v=Object.keys(defaults).map(id=>Number(document.getElementById(id).value));
+ const msg=document.getElementById('calcMsg');
+ if(v.some(x=>!Number.isFinite(x))){msg.textContent='Бүх талбарт зөв тоон утга оруулна уу.';return;}
+ const [h1,h2,h3,h4]=v,wt=h3-h4,wp=h2-h1,qin=h3-h2,qout=h4-h1,wnet=wt-wp;
+ if(qin<=0||wnet<=0||wt<=0||wp<0){msg.textContent='Оруулсан энтальпийн утгуудыг шалгана уу. Энэ жишиг циклд qin, wt, wnet эерэг, wp сөрөг биш байх ёстой.';return;}
+ const eta=wnet/qin*100;
+ document.getElementById('wt').textContent=wt.toFixed(2);
+ document.getElementById('wp').textContent=wp.toFixed(2);
+ document.getElementById('qin').textContent=qin.toFixed(2);
+ document.getElementById('eta').textContent=eta.toFixed(2)+'%';
+ msg.textContent=`qout = ${qout.toFixed(2)} кЖ/кг; wnet = ${wnet.toFixed(2)} кЖ/кг. Энергийн балансын шалгалт: qin − qout = ${(qin-qout).toFixed(2)} кЖ/кг. Энтальпийн өгөгдөл бодит уурын хүснэгттэй нийцэж буйг нягтална уу.`;
+}
+document.getElementById('calc').addEventListener('click',calculate);
+document.getElementById('reset').addEventListener('click',()=>{Object.entries(defaults).forEach(([id,val])=>document.getElementById(id).value=val);calculate();});
+calculate();
+</script>
+</body></html>
+
+<!--  -->
