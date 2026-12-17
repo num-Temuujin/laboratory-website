@@ -23,7 +23,8 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-s
 </style>
 </head>
 <body>
-<header><div class="wrap nav"><a class="logo" href="#top">THERMO<b>LAB</b></a><button class="menu" id="menu">☰ Цэс</button><nav id="nav"><a href="#intro">Онол</a><a href="#components">Төхөөрөмж</a><a href="#process">Процесс</a><a href="#diagrams">Диаграмм</a><a href="#analysis">Шинжилгээ</a><a href="#calculator">Тооцоолуур</a><a href="#faq">Асуулт</a><a href="http://127.0.0.1:5500/test.html">Тоглоом</a></nav></div></header> 
+<header><div class="wrap nav"><a class="logo" href="#top">THERMO<b>LAB</b></a><button class="menu" id="menu">☰ Цэс</button><nav id="nav"><a href="#intro">Онол</a><a href="#components">Төхөөрөмж</a><a href="#process">Процесс</a><a href="#diagrams">Диаграмм</a><a href="#analysis">Шинжилгээ</a><a href="#calculator">Тооцоолуур</a><a href="#faq">Асуулт</a><a href="test.html">Тоглоом</a></nav></div></header> 
+
 <main id="top">
 <section class="hero"><div class="wrap heroGrid"><div><div class="eyebrow">Инженерийн термодинамик · Rankine Cycle</div><h1>Ренкины <span>цикл</span></h1><p>Ус ба усны уурыг ажлын бие болгон ашиглаж дулааны энергийг механик ажил, цаашлаад цахилгаан энерги болгон хувиргах уурын цахилгаан станцын үндсэн цикл.</p><a class="btn" href="#intro">Судалгааг эхлүүлэх ↓</a><a class="btn alt" href="#calculator">АҮК тооцоолох</a></div>
 <div class="heroCard"><svg viewBox="0 0 620 360" role="img" aria-label="Бойлер, турбин, конденсатор, насос бүхий Ренкины цикл"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#59e1dc"/></marker></defs><g fill="none" stroke="#59e1dc" stroke-width="4" marker-end="url(#arrow)"><path d="M166 92H408"/><path d="M490 138V240"/><path d="M408 288H166"/><path d="M86 240V138"/></g><g fill="#15334b" stroke="#79adff" stroke-width="2"><rect x="32" y="45" width="140" height="93" rx="14"/><path d="M410 45H565L540 138H435Z"/><rect x="410" y="240" width="155" height="96" rx="14"/><circle cx="102" cy="288" r="49"/></g><g fill="#eaf3fb" font-size="17" font-weight="700" text-anchor="middle"><text x="102" y="99">БОЙЛЕР</text><text x="487" y="99">ТУРБИН</text><text x="487" y="293">КОНДЕНСАТОР</text><text x="102" y="294">НАСОС</text></g><g fill="#ffc27b" font-size="15" font-weight="700"><text x="255" y="72">Qin · Дулаан өгнө</text><text x="495" y="190">Wt</text><text x="250" y="319">Шингэн ус</text><text x="5" y="190">Wp</text><text x="535" y="30">Wген</text></g><g fill="#a9bdcf" font-size="12"><text x="192" y="116">Өндөр даралттай уур</text><text x="195" y="270">Өндөр даралттай шингэн</text></g></svg><small>Зураг 1. Идеал Ренкины циклийн төхөөрөмжүүдийн бүдүүвч. Сум нь ажлын биеийн урсгалын чиглэлийг харуулна.</small></div></div></section>
@@ -648,6 +649,7 @@ document.getElementById('calc').addEventListener('click',calculate);
 document.getElementById('reset').addEventListener('click',()=>{Object.entries(defaults).forEach(([id,val])=>document.getElementById(id).value=val);calculate();});
 calculate();
 </script>
+
 
 
 </body></html>
