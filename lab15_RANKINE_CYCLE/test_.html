@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ренкиний Цикл 3D: ДЦС Удирдлагын Симулятор</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background: #0b1120;
+            color: #f8fafc;
+            touch-action: none;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            touch-action: none;
+        }
+        canvas.three-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        canvas.three-canvas:active {
+            cursor: grabbing;
+        }
+
+        /* Glassmorphic UI хавтангууд */
+        .glass {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+        }
+
+        /* 3D дээрх хөвөгч шошго */
+        .label-3d {
+            position: fixed;
+            transform: translate(-50%, -100%);
+            pointer-events: none;
+            z-index: 5;
+            transition: opacity 0.2s ease;
+        }
+        .label-badge {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(6px);
+            padding: 3px 8px;
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+        }
+        @media (min-width: 640px) {
+            .label-badge { padding: 4px 10px; font-size: 11px; gap: 6px; }
+        }
+        .label-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .label-stem {
+            width: 2px;
+            height: 12px;
+            margin: 0 auto;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.6), transparent);
+        }
+
+        /* Захиалгат гулсуур (Утсан дээр хуруугаар барихад эвтэйхэн том толгойтой) */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 9999px;
+            background: rgba(51, 65, 85, 0.85);
+            outline: none;
+            touch-action: pan-x;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #f8fafc;
+            border: 3px solid currentColor;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+            transition: transform 0.15s ease;
+        }
+        @media (min-width: 640px) {
+            input[type="range"]::-webkit-slider-thumb {
+                width: 20px;
+                height: 20px;
+            }
+        }
+        input[type="range"]::-webkit-slider-thumb:active,
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* Аюулын анивчилт */
+        @keyframes siren {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7), inset 0 0 24px rgba(239, 68, 68, 0.35); }
+            50% { box-shadow: 0 0 24px 6px rgba(239, 68, 68, 0.45), inset 0 0 40px rgba(239, 68, 68, 0.55); }
+        }
+        .danger-active {
+            animation: siren 0.85s ease-in-out infinite;
+            border-color: rgba(239, 68, 68, 0.85) !important;
+        }
+
+        /* Toggle Switch */
+        .toggle-btn {
+            transition: all 0.2s ease;
+        }
+        .toggle-btn.active {
+            background: linear-gradient(135deg, #2563eb, #06b6d4);
+            border-color: #38bdf8;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Канвас -->
+    <div id="canvas-container"></div>
+
+    <!-- 3D Дээрх хөвөгч шошгонууд -->
+    <div id="labels-layer">
+        <div id="lbl-pump" class="label-3d">
+            <div class="label-badge text-sky-300"><span class="label-dot bg-sky-400"></span>1. Насос</div>
+            <div class="label-stem"></div>
+        </div>
+        <div id="lbl-boiler" class="label-3d">
+            <div class="label-badge text-orange-300"><span class="label-dot bg-orange-500"></span>2. Уурын зуух</div>
+            <div class="label-stem"></div>
+        </div>
+        <div id="lbl-turbine" class="label-3d">
+            <div class="label-badge text-emerald-300"><span class="label-dot bg-emerald-400"></span>3. Турбин & Генератор</div>
+            <div class="label-stem"></div>
+        </div>
+        <div id="lbl-condenser" class="label-3d">
+            <div class="label-badge text-cyan-300"><span class="label-dot bg-cyan-400"></span>4. Конденсатор</div>
+            <div class="label-stem"></div>
+        </div>
+    </div>
+
+    <!-- Дээд удирдлагын зурвас (Top Bar) -->
+    <header class="fixed top-2 left-2 right-2 sm:top-3 sm:left-3 sm:right-3 z-20 flex flex-wrap items-start justify-between gap-1.5 sm:gap-2 pointer-events-none">
+        <!-- Гарчиг ба Үе -->
+        <div class="glass rounded-xl sm:rounded-2xl px-2.5 py-1.5 sm:px-4 sm:py-2.5 pointer-events-auto flex items-center gap-2 sm:gap-3">
+            <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-gradient-to-br from-orange-500 via-amber-500 to-blue-600 flex items-center justify-center shadow-lg shrink-0">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xs sm:text-base font-extrabold tracking-tight text-white leading-tight">
+                    Ренкиний Цикл <span class="text-cyan-400">3D</span>
+                </h1>
+                <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                    <span id="stage-badge" class="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">Үе 1/3</span>
+                    <span class="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-800/90 text-amber-300 border border-slate-600/60">⏱ <span id="val-timer">00:30</span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Баруун дээд товчнууд -->
+        <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto order-2 sm:order-3">
+            <button id="btn-sound" title="Дуу асаах/унтраах" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl glass hover:bg-slate-700/70 text-slate-200 font-bold text-xs sm:text-sm flex items-center justify-center transition">🔇</button>
+            <button id="btn-relief" class="px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-red-600/85 hover:bg-red-500 text-white border border-red-400/50 shadow-lg transition flex items-center gap-1 active:scale-95">
+                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
+                <span>Уур гаргах</span>
+            </button>
+            <button id="btn-help" title="Заавар" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl glass hover:bg-slate-700/70 text-cyan-300 font-extrabold text-xs sm:text-sm flex items-center justify-center transition">?</button>
+            <button id="btn-reset" title="Дахин эхлүүлэх" class="px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl glass hover:bg-slate-700/70 text-slate-200 text-xs font-bold transition">↺</button>
+        </div>
+
+        <!-- Үеийн зорилтын явц (Утсан дээр бүтэн өргөнөөр доор нь орно) -->
+        <div class="glass rounded-xl sm:rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 pointer-events-auto w-full sm:w-auto sm:flex-1 sm:max-w-sm order-3 sm:order-2">
+            <div class="flex items-center justify-between text-[10px] sm:text-[11px] font-bold mb-1">
+                <span class="text-slate-300">Зорилт биелэлт</span>
+                <span id="val-hold-text" class="text-emerald-300">0.0 / 10 сек</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                <div id="bar-hold" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-150" style="width: 0%"></div>
+            </div>
+            <p id="stage-req-text" class="text-[9px] sm:text-[10px] text-slate-300 mt-1 text-center font-medium">
+                Чадал: <strong class="text-indigo-300">25–35 MW</strong> · АҮК: <strong class="text-cyan-300">≥ 28%</strong>
+            </p>
+        </div>
+    </header>
+
+    <!-- Анхааруулгын зурвас (Dynamic Warning Banner) -->
+    <div id="event-banner" class="hidden fixed top-28 sm:top-20 left-1/2 -translate-x-1/2 z-30 glass rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 pointer-events-none border border-red-400/60 bg-red-950/80 text-red-200 text-[11px] sm:text-xs font-bold flex items-center gap-2 shadow-xl whitespace-nowrap">
+        <span>⚠️</span>
+        <span id="event-text">Даралт хэтэрч байна!</span>
+    </div>
+
+    <!-- Баруун талын самбар: Үзүүлэлтүүд & T-s диаграмм (Утсан дээр жижгэвтэр байрлана) -->
+    <aside class="fixed top-[104px] sm:top-20 right-2 sm:right-3 z-20 w-[160px] sm:w-72 flex flex-col gap-2 pointer-events-none max-h-[calc(100vh-250px)] sm:max-h-[calc(100vh-145px)] overflow-y-auto">
+        <!-- Гол хэмжүүрүүд -->
+        <div id="hud-gauges" class="glass rounded-xl sm:rounded-2xl p-2 sm:p-3 pointer-events-auto transition-all">
+            <div class="flex items-center justify-between mb-1 sm:mb-2">
+                <span class="text-[9px] sm:text-[11px] font-bold text-slate-300 uppercase tracking-wider hidden sm:inline">Станцын хяналт</span>
+                <span class="text-[10px] sm:text-xs font-extrabold text-amber-400">Оноо: <span id="val-score">0</span></span>
+            </div>
+
+            <!-- Цахилгаан чадал -->
+            <div class="bg-slate-900/70 rounded-lg sm:rounded-xl p-1.5 sm:p-2 border border-slate-700/60 mb-1.5 sm:mb-2">
+                <div class="flex justify-between items-baseline">
+                    <span class="text-[9px] sm:text-[11px] text-slate-400">Чадал</span>
+                    <span id="val-target-range" class="text-[9px] sm:text-[11px] text-indigo-300 font-bold">25–35 MW</span>
+                </div>
+                <div class="flex items-baseline justify-between mt-0.5">
+                    <span class="text-lg sm:text-2xl font-black text-emerald-400"><span id="val-power">30</span> <span class="text-[10px] sm:text-xs font-semibold text-emerald-300">MW</span></span>
+                    <span id="demand-badge" class="text-[8px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Таарлаа!</span>
+                </div>
+                <div class="w-full h-1.5 sm:h-2 bg-slate-800 rounded-full mt-1 relative overflow-hidden">
+                    <div id="bar-power" class="h-full bg-emerald-400 transition-all duration-150" style="width: 30%"></div>
+                </div>
+            </div>
+
+            <!-- 4 жижиг хэмжүүр -->
+            <div class="grid grid-cols-2 gap-1 sm:gap-1.5 text-center mb-1.5 sm:mb-2">
+                <div class="bg-slate-900/60 rounded-lg p-1 sm:p-1.5 border border-slate-700/50">
+                    <span class="text-[8px] sm:text-[9px] text-slate-400 block">АҮК (η)</span>
+                    <strong id="val-eta" class="text-[11px] sm:text-sm font-extrabold text-cyan-400">29.5%</strong>
+                </div>
+                <div class="bg-slate-900/60 rounded-lg p-1 sm:p-1.5 border border-slate-700/50">
+                    <span class="text-[8px] sm:text-[9px] text-slate-400 block">T₃</span>
+                    <strong id="val-t3" class="text-[11px] sm:text-sm font-extrabold text-orange-400">390°C</strong>
+                </div>
+                <div class="bg-slate-900/60 rounded-lg p-1 sm:p-1.5 border border-slate-700/50">
+                    <span class="text-[8px] sm:text-[9px] text-slate-400 block">Чийгшил</span>
+                    <strong id="val-moisture" class="text-[11px] sm:text-sm font-extrabold text-sky-300">8%</strong>
+                </div>
+                <div class="bg-slate-900/60 rounded-lg p-1 sm:p-1.5 border border-slate-700/50">
+                    <span class="text-[8px] sm:text-[9px] text-slate-400 block">Бүтэн байдал</span>
+                    <strong id="val-hp" class="text-[11px] sm:text-sm font-extrabold text-emerald-400">100%</strong>
+                </div>
+            </div>
+
+            <!-- Даралтын бар -->
+            <div class="mb-1.5 sm:mb-2">
+                <div class="flex justify-between text-[9px] sm:text-[10px] font-bold mb-0.5 sm:mb-1">
+                    <span class="text-slate-300">Даралт</span>
+                    <span id="val-pressure" class="text-amber-300">85 bar</span>
+                </div>
+                <div class="w-full h-2 sm:h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                    <div id="bar-pressure" class="h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-red-500 transition-all duration-150" style="width: 47%"></div>
+                </div>
+            </div>
+
+            <!-- Бүрэн бүтэн байдлын бар -->
+            <div>
+                <div class="flex justify-between text-[9px] sm:text-[10px] font-bold mb-0.5 sm:mb-1">
+                    <span class="text-slate-300">HP</span>
+                    <span id="val-hp-text" class="text-emerald-300">100%</span>
+                </div>
+                <div class="w-full h-1.5 sm:h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                    <div id="bar-hp" class="h-full bg-emerald-500 transition-all duration-150" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Бодит цагийн T-s диаграмм (Зөвхөн том дэлгэц дээр харагдана) -->
+        <div class="glass rounded-2xl p-2.5 pointer-events-auto hidden sm:block">
+            <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] font-bold text-slate-300">T–s диаграмм (Шууд)</span>
+                <span class="text-[9px] text-cyan-300 font-semibold">1 → 2 → 3 → 4</span>
+            </div>
+            <canvas id="ts-canvas" width="260" height="135" class="w-full rounded-lg bg-slate-950/70 border border-slate-700/60"></canvas>
+        </div>
+    </aside>
+
+    <!-- Доод талын удирдлагын самбар: Гулсуурууд ба Сайжруулалт -->
+    <footer class="fixed bottom-2 left-2 right-2 sm:bottom-3 sm:left-3 sm:right-3 z-20 flex flex-col lg:flex-row items-stretch lg:items-end justify-between gap-2 pointer-events-none">
+        <!-- 3 Үндсэн гулсуур -->
+        <div class="glass rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 pointer-events-auto flex-1 max-w-2xl">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
+                <div>
+                    <div class="flex justify-between text-[11px] sm:text-xs font-bold mb-1">
+                        <span class="text-orange-300 flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-orange-500"></span>Зуухны гал
+                        </span>
+                        <span id="lbl-boiler" class="text-orange-400">42%</span>
+                    </div>
+                    <input type="range" id="slider-boiler" min="0" max="100" value="42" class="text-orange-500">
+                </div>
+                <div>
+                    <div class="flex justify-between text-[11px] sm:text-xs font-bold mb-1">
+                        <span class="text-blue-300 flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-blue-500"></span>Насосны хурд
+                        </span>
+                        <span id="lbl-pump" class="text-blue-400">40%</span>
+                    </div>
+                    <input type="range" id="slider-pump" min="10" max="100" value="40" class="text-blue-500">
+                </div>
+                <div>
+                    <div class="flex justify-between text-[11px] sm:text-xs font-bold mb-1">
+                        <span class="text-cyan-300 flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>Хөргөлт
+                        </span>
+                        <span id="lbl-cooling" class="text-cyan-300">55%</span>
+                    </div>
+                    <input type="range" id="slider-cooling" min="10" max="100" value="55" class="text-cyan-400">
+                </div>
+            </div>
+        </div>
+
+        <!-- Сайжруулалтууд -->
+        <div class="glass rounded-xl sm:rounded-2xl p-2 sm:p-2.5 pointer-events-auto flex items-center gap-2">
+            <button id="toggle-superheat" class="toggle-btn flex-1 px-2.5 py-2 rounded-xl border border-slate-600/70 bg-slate-800/80 text-[11px] sm:text-xs font-bold text-slate-200 flex items-center justify-center gap-1 whitespace-nowrap">
+                <span>🔥</span> Хэт халаалт
+                <span class="text-[9px] sm:text-[10px] text-emerald-300">+6%</span>
+            </button>
+            <button id="toggle-regen" class="toggle-btn flex-1 px-2.5 py-2 rounded-xl border border-slate-600/70 bg-slate-800/80 text-[11px] sm:text-xs font-bold text-slate-200 flex items-center justify-center gap-1 whitespace-nowrap">
+                <span>♻️</span> Нөхөн сэргээлт
+                <span class="text-[9px] sm:text-[10px] text-cyan-300">+5%</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Алхамчилсан заавар (Interactive Onboarding Overlay) -->
+    <div id="tutorial-modal" class="fixed inset-0 z-40 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass rounded-3xl max-w-md w-full p-5 sm:p-6 border border-cyan-400/35 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <span id="tut-step-badge" class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">Алхам 1 / 4</span>
+                <button id="btn-tut-skip" class="text-xs font-semibold text-slate-400 hover:text-white transition">Алгасах ✕</button>
+            </div>
+            <h2 id="tut-title" class="text-lg sm:text-xl font-extrabold text-white mb-2">Ренкиний Цикл 3D-д тавтай морил!</h2>
+            <p id="tut-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-5">
+                Та дулааны цахилгаан станцын ерөнхий инженер. Үе бүр 30 секундын дотор даалгавраа биелүүлж станцыг ялалтад хүргээрэй!
+            </p>
+            <div class="flex items-center justify-between">
+                <div class="flex gap-1.5" id="tut-dots">
+                    <span class="w-5 h-1.5 rounded-full bg-cyan-400"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span>
+                </div>
+                <button id="btn-tut-next" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-sm font-bold shadow-lg transition">Дараах →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Үе давлаа мэдэгдэл (Stage Clear Banner) -->
+    <div id="stage-clear-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass rounded-3xl max-w-sm w-full p-6 border border-emerald-400/50 text-center">
+            <div class="w-14 h-14 mx-auto rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-3xl mb-3">✅</div>
+            <h3 id="sc-title" class="text-2xl font-extrabold text-white">Үе 1 амжилттай!</h3>
+            <p id="sc-desc" class="text-xs text-slate-300 mt-1 mb-4">Дараагийн ээлж рүү шилжихэд бэлэн үү?</p>
+            <button id="btn-next-stage" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-lg transition">Дараагийн үе →</button>
+        </div>
+    </div>
+
+    <!-- ЯЛАЛТ цонх (Victory Modal) -->
+    <div id="victory-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass rounded-3xl max-w-md w-full p-6 border border-amber-400/60 text-center shadow-2xl">
+            <div class="w-16 h-16 mx-auto rounded-full bg-amber-500/20 text-amber-300 flex items-center justify-center text-4xl mb-3">🏆</div>
+            <h3 class="text-3xl font-black text-amber-300 tracking-wide">ЯЛАЛТ!</h3>
+            <p class="text-sm text-slate-200 mt-1">Та бүх 3 ээлжийн даалгаврыг 30 секундын дотор амжилттай гүйцэтгэлээ!</p>
+            <div class="grid grid-cols-3 gap-2 my-5">
+                <div class="bg-slate-900/70 rounded-xl p-2.5 border border-slate-700">
+                    <span class="text-[10px] text-slate-400 block">Нийт оноо</span>
+                    <strong id="vic-score" class="text-lg font-black text-amber-400">0</strong>
+                </div>
+                <div class="bg-slate-900/70 rounded-xl p-2.5 border border-slate-700">
+                    <span class="text-[10px] text-slate-400 block">Дээд АҮК</span>
+                    <strong id="vic-eta" class="text-lg font-black text-cyan-400">0%</strong>
+                </div>
+                <div class="bg-slate-900/70 rounded-xl p-2.5 border border-slate-700">
+                    <span class="text-[10px] text-slate-400 block">Зарцуулсан</span>
+                    <strong id="vic-time" class="text-lg font-black text-emerald-400">0с</strong>
+                </div>
+            </div>
+            <button id="btn-play-again" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-extrabold shadow-lg transition">Дахин тоглох</button>
+        </div>
+    </div>
+
+    <!-- ХОЖИГДЛОО цонх (Game Over Modal) -->
+    <div id="gameover-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass rounded-3xl max-w-md w-full p-6 border border-red-500/50 text-center">
+            <div class="w-14 h-14 mx-auto rounded-full bg-red-500/20 text-red-400 flex items-center justify-center text-3xl mb-3">💥</div>
+            <h3 id="go-title" class="text-2xl font-black text-red-400">ХОЖИГДЛОО!</h3>
+            <p id="go-reason" class="text-sm text-white font-semibold mt-1">Дэлбэрэлт! Станцын даралт хэтэрсэн.</p>
+            <p id="go-tip" class="text-xs text-slate-300 mt-2 bg-slate-900/60 p-2.5 rounded-xl border border-slate-700/70">
+                Зөвлөмж: Даралт 140 bar-аас хэтэрвэл "Уур гаргах" хавхлагыг дарж, зуухны галыг бууруулаарай.
+            </p>
+            <div class="bg-slate-900/70 rounded-xl p-3 my-4 border border-slate-700">
+                <span class="text-xs text-slate-400 block">Цуглуулсан оноо</span>
+                <strong id="go-score" class="text-2xl font-black text-amber-400">0</strong>
+            </div>
+            <button id="btn-retry" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-lg transition">Дахин эхлүүлэх</button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. ТОГЛООМЫН ТӨЛӨВ БА 3 ҮЕ ШАТ (БҮГД 30 СЕКУНД)
+        // ============================================================
+        const stages = [
+            {
+                id: 1,
+                name: "Үе 1/3: Тогтвортой асаалт",
+                minMW: 25, maxMW: 35,
+                minEta: 28,
+                holdReq: 10,
+                timeLimit: 30,
+                tip: "Зуухны гал ~42%, насос ~40%, хөргөлт ~55% орчим барьж үзээрэй."
+            },
+            {
+                id: 2,
+                name: "Үе 2/3: Оргил ачаалал",
+                minMW: 45, maxMW: 55,
+                minEta: 33,
+                holdReq: 12,
+                timeLimit: 30,
+                tip: "'Хэт халаалт' товчийг асаавал АҮК өсөж, чийгшил багасна."
+            },
+            {
+                id: 3,
+                name: "Үе 3/3: Дээд үр ашиг",
+                minMW: 65, maxMW: 80,
+                minEta: 38,
+                holdReq: 15,
+                timeLimit: 30,
+                tip: "'Хэт халаалт' болон 'Нөхөн сэргээлт' хоёуланг нь асаагаарай!"
+            }
+        ];
+
+        const state = {
+            boiler: 42, pump: 40, cooling: 55,
+            superheat: false, regen: false,
+            pressureBar: 85,
+            t1: 42, t3: 390, eta: 29.5, maxEta: 29.5,
+            moisture: 8,
+            power: 30,
+            score: 0, hp: 100,
+            stageIdx: 0,
+            holdTime: 0,
+            stageTimer: 30,
+            totalElapsed: 0,
+            paused: true,
+            gameOver: false,
+            victory: false,
+            ventTimer: 0,
+            tutStep: 0,
+            soundOn: false
+        };
+
+        const tutSteps = [
+            {
+                badge: "Алхам 1 / 4",
+                title: "Ренкиний Цикл 3D-д тавтай морил!",
+                desc: "Та дулааны цахилгаан станцын ерөнхий инженер. Дэлгэц дээр хуруу эсвэл хулганаа чирж 3D станцыг эргүүлж, 3 үе шаттай даалгаврыг 30 секундын дотор биелүүлээрэй!"
+            },
+            {
+                badge: "Алхам 2 / 4",
+                title: "Ялах нөхцөл (3 Үе шат)",
+                desc: "Үе бүр 30 секундтэй. Заасан Цахилгаан чадал (MW) болон АҮК (%) дотор тогтвортой барьж зорилтоо дүүргэнэ. Үе 3-ыг давснаар ЯЛАЛТ байгуулна."
+            },
+            {
+                badge: "Алхам 3 / 4",
+                title: "Хожигдох нөхцөл (Аюул!)",
+                desc: "Даралт 140 bar-аас хэтэрвэл, эсвэл турбины чийгшил 20%-иас давбал Бүрэн бүтэн байдал буурч дэлбэрнэ. Мөн 30 секунд дуусвал ээлж бүтэлгүйтнэ!"
+            },
+            {
+                badge: "Алхам 4 / 4",
+                title: "Сайжруулалт ба Хавхлага",
+                desc: "'Хэт халаалт' (+6% АҮК) ба 'Нөхөн сэргээлт' (+5% АҮК) товчоор үр ашгаа өсгөөрэй. Даралт хэтэрвэл дээд талын 'Уур гаргах' хавхлагыг дар!"
+            }
+        ];
+
+        // ============================================================
+        // 2. WEB AUDIO
+        // ============================================================
+        let audioCtx = null;
+        let lastBeep = 0;
+        function playTone(freq, dur, type = 'sine', vol = 0.06) {
+            if (!state.soundOn) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + dur);
+            } catch (e) {}
+        }
+
+        // ============================================================
+        // 3. THREE.JS 3D ОРЧИН
+        // ============================================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b1120);
+        scene.fog = new THREE.FogExp2(0x0b1120, 0.022);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.domElement.className = 'three-canvas';
+        container.appendChild(renderer.domElement);
+
+        const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 0.85);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+        dirLight.position.set(12, 18, 10);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        scene.add(dirLight);
+
+        const boilerLight = new THREE.PointLight(0xff6b00, 2.5, 11);
+        boilerLight.position.set(-4.5, 2.0, -3.0);
+        scene.add(boilerLight);
+
+        const genLight = new THREE.PointLight(0x10b981, 1.8, 9);
+        genLight.position.set(5.2, 2.0, -2.5);
+        scene.add(genLight);
+
+        const alarmLight = new THREE.PointLight(0xff0000, 0, 22);
+        alarmLight.position.set(0, 5.5, 0);
+        scene.add(alarmLight);
+
+        const plantGroup = new THREE.Group();
+        scene.add(plantGroup);
+
+        // Тавцан
+        const platform = new THREE.Mesh(
+            new THREE.BoxGeometry(16, 0.8, 12),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75, metalness: 0.2 })
+        );
+        platform.position.set(0, -0.4, 0);
+        platform.receiveShadow = true;
+        plantGroup.add(platform);
+
+        const grid = new THREE.GridHelper(32, 32, 0x334155, 0x1e293b);
+        grid.position.y = -0.82;
+        scene.add(grid);
+
+        // 1. НАСОС
+        const pumpGroup = new THREE.Group();
+        pumpGroup.position.set(-4.5, 0, 3.0);
+        const pumpBase = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.4, 1.8), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        pumpBase.position.y = 0.2; pumpBase.castShadow = true; pumpGroup.add(pumpBase);
+        const pumpBody = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.2, 20), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3, metalness: 0.6 }));
+        pumpBody.rotation.z = Math.PI / 2; pumpBody.position.set(0, 1.0, 0); pumpBody.castShadow = true; pumpGroup.add(pumpBody);
+        const pumpImpeller = new THREE.Group();
+        pumpImpeller.position.set(0.65, 1.0, 0);
+        for (let i = 0; i < 4; i++) {
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.1, 0.22), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+            blade.rotation.x = (i * Math.PI) / 4;
+            pumpImpeller.add(blade);
+        }
+        pumpGroup.add(pumpImpeller);
+        plantGroup.add(pumpGroup);
+
+        // 2. УУРЫН ЗУУХ
+        const boilerGroup = new THREE.Group();
+        boilerGroup.position.set(-4.5, 0, -3.0);
+        const boilerShell = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.8, 2.8), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6, metalness: 0.4 }));
+        boilerShell.position.y = 1.9; boilerShell.castShadow = true; boilerGroup.add(boilerShell);
+        const fireboxMat = new THREE.MeshStandardMaterial({ color: 0xff5500, emissive: 0xff4500, emissiveIntensity: 1.5 });
+        const firebox = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 0.2), fireboxMat);
+        firebox.position.set(0, 1.1, 1.38); boilerGroup.add(firebox);
+        const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 2.8, 20), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.25 }));
+        drum.rotation.z = Math.PI / 2; drum.position.set(0, 4.1, 0); drum.castShadow = true; boilerGroup.add(drum);
+        const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 3.5, 16), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        chimney.position.set(-0.9, 5.2, -0.7); chimney.castShadow = true; boilerGroup.add(chimney);
+        plantGroup.add(boilerGroup);
+
+        // 3. ТУРБИН & ГЕНЕРАТОР
+        const turbineGroup = new THREE.Group();
+        turbineGroup.position.set(3.5, 0, -2.5);
+        const turbBase = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.6, 2.4), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        turbBase.position.set(0.8, 0.3, 0); turbBase.castShadow = true; turbineGroup.add(turbBase);
+        const turbCasing = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.25, 2.4, 24), new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.35, metalness: 0.55 }));
+        turbCasing.rotation.z = Math.PI / 2; turbCasing.position.set(-0.3, 1.6, 0); turbCasing.castShadow = true; turbineGroup.add(turbCasing);
+        const turbShaft = new THREE.Group();
+        turbShaft.position.set(0.8, 1.6, 0);
+        const shaftRod = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 3.6, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8 }));
+        shaftRod.rotation.z = Math.PI / 2; turbShaft.add(shaftRod);
+        for (let i = 0; i < 6; i++) {
+            const disc = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.5, 0.25), new THREE.MeshStandardMaterial({ color: 0x6ee7b7 }));
+            disc.position.x = -0.3;
+            disc.rotation.x = (i * Math.PI) / 6;
+            turbShaft.add(disc);
+        }
+        turbineGroup.add(turbShaft);
+        const generator = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.8, 1.8), new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.4, metalness: 0.5 }));
+        generator.position.set(2.1, 1.5, 0); generator.castShadow = true; turbineGroup.add(generator);
+        plantGroup.add(turbineGroup);
+
+        // 4. КОНДЕНСАТОР
+        const condGroup = new THREE.Group();
+        condGroup.position.set(3.5, 0, 3.0);
+        const condBase = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.5, 2.2), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        condBase.position.y = 0.25; condBase.castShadow = true; condGroup.add(condBase);
+        const condTank = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.2, 1.9), new THREE.MeshStandardMaterial({ color: 0x0891b2, roughness: 0.3, metalness: 0.5, transparent: true, opacity: 0.88 }));
+        condTank.position.y = 1.6; condTank.castShadow = true; condGroup.add(condTank);
+        const coolCoil = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.14, 12, 24), new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x06b6d4, emissiveIntensity: 0.3 }));
+        coolCoil.position.set(0, 1.6, 0.96); condGroup.add(coolCoil);
+        plantGroup.add(condGroup);
+
+        // ШУГАМ ХООЛОЙНУУД
+        const pipePoints = [
+            new THREE.Vector3(-4.5, 1.0, 3.0),
+            new THREE.Vector3(-4.5, 1.0, -0.5),
+            new THREE.Vector3(-4.5, 3.8, -3.0),
+            new THREE.Vector3(-0.8, 3.8, -3.0),
+            new THREE.Vector3(3.2, 2.6, -2.5),
+            new THREE.Vector3(3.2, 2.6, 1.0),
+            new THREE.Vector3(3.5, 1.6, 3.0),
+            new THREE.Vector3(-0.5, 1.0, 3.0),
+            new THREE.Vector3(-4.5, 1.0, 3.0)
+        ];
+        const curve = new THREE.CatmullRomCurve3(pipePoints, true, 'catmullrom', 0.18);
+        const pipeMesh = new THREE.Mesh(
+            new THREE.TubeGeometry(curve, 80, 0.22, 12, true),
+            new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.4, metalness: 0.6, transparent: true, opacity: 0.6 })
+        );
+        plantGroup.add(pipeMesh);
+
+        // Урсгалын бөөмс
+        const particles = [];
+        const pGeo = new THREE.SphereGeometry(0.16, 10, 10);
+        for (let i = 0; i < 28; i++) {
+            const pMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+            const p = new THREE.Mesh(pGeo, pMat);
+            scene.add(p);
+            particles.push({ mesh: p, t: i / 28 });
+        }
+
+        // Уур гаргах үеийн үүлэн бөөмс
+        const steamParticles = [];
+        const sGeo = new THREE.SphereGeometry(0.25, 8, 8);
+        for (let i = 0; i < 16; i++) {
+            const sMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9, transparent: true, opacity: 0 });
+            const s = new THREE.Mesh(sGeo, sMat);
+            s.position.set(-4.5, 4.5, -3.0);
+            scene.add(s);
+            steamParticles.push({ mesh: s, life: 0, vx: 0, vy: 0, vz: 0 });
+        }
+
+        // ============================================================
+        // 4. КАМЕРЫН УДИРДЛАГА (ХУЛГАНА + УТАСНЫ МЭДРЭГЧ / PINCH-ZOOM)
+        // ============================================================
+        let theta = 0.68, phi = 0.92;
+        let radius = window.innerWidth < 640 ? 22 : 17.5;
+        let isDragging = false;
+        let prevX = 0, prevY = 0;
+        let initialPinchDist = null;
+
+        function updateCamera() {
+            camera.position.x = radius * Math.sin(phi) * Math.sin(theta);
+            camera.position.y = radius * Math.cos(phi) + 1.2;
+            camera.position.z = radius * Math.sin(phi) * Math.cos(theta);
+            camera.lookAt(0, 1.3, 0);
+        }
+        updateCamera();
+
+        renderer.domElement.addEventListener('mousedown', e => {
+            isDragging = true; prevX = e.clientX; prevY = e.clientY;
+        });
+        window.addEventListener('mouseup', () => isDragging = false);
+        window.addEventListener('mousemove', e => {
+            if (!isDragging) return;
+            theta -= (e.clientX - prevX) * 0.007;
+            phi = Math.max(0.28, Math.min(1.42, phi - (e.clientY - prevY) * 0.007));
+            prevX = e.clientX; prevY = e.clientY;
+            updateCamera();
+        });
+        renderer.domElement.addEventListener('wheel', e => {
+            radius = Math.max(10, Math.min(30, radius + e.deltaY * 0.015));
+            updateCamera();
+        }, { passive: true });
+
+        // Гар утасны touch удирдлага
+        renderer.domElement.addEventListener('touchstart', e => {
+            if (e.touches.length === 1) {
+                isDragging = true;
+                prevX = e.touches[0].clientX;
+                prevY = e.touches[0].clientY;
+                initialPinchDist = null;
+            } else if (e.touches.length === 2) {
+                isDragging = false;
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                initialPinchDist = Math.hypot(dx, dy);
+            }
+        }, { passive: true });
+        renderer.domElement.addEventListener('touchend', () => {
+            isDragging = false;
+            initialPinchDist = null;
+        }, { passive: true });
+        renderer.domElement.addEventListener('touchmove', e => {
+            if (e.touches.length === 1 && isDragging) {
+                const x = e.touches[0].clientX;
+                const y = e.touches[0].clientY;
+                theta -= (x - prevX) * 0.008;
+                phi = Math.max(0.28, Math.min(1.42, phi - (y - prevY) * 0.008));
+                prevX = x; prevY = y;
+                updateCamera();
+            } else if (e.touches.length === 2 && initialPinchDist !== null) {
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                const dist = Math.hypot(dx, dy);
+                radius = Math.max(10, Math.min(32, radius - (dist - initialPinchDist) * 0.04));
+                initialPinchDist = dist;
+                updateCamera();
+            }
+        }, { passive: true });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // 3D шошгоны байрлал шинэчлэх
+        const labelAnchors = [
+            { id: 'lbl-pump', pos: new THREE.Vector3(-4.5, 2.2, 3.0) },
+            { id: 'lbl-boiler', pos: new THREE.Vector3(-4.5, 5.2, -3.0) },
+            { id: 'lbl-turbine', pos: new THREE.Vector3(3.8, 3.0, -2.5) },
+            { id: 'lbl-condenser', pos: new THREE.Vector3(3.5, 3.1, 3.0) }
+        ];
+        function updateLabels() {
+            const w = window.innerWidth, h = window.innerHeight;
+            for (const a of labelAnchors) {
+                const v = a.pos.clone().project(camera);
+                const el = document.getElementById(a.id);
+                if (v.z > 1) {
+                    el.style.opacity = '0';
+                } else {
+                    el.style.opacity = '1';
+                    el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
+                    el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
+                }
+            }
+        }
+
+        // ============================================================
+        // 5. ФИЗИК БОЛОН T-s ДИАГРАММ
+        // ============================================================
+        function stepPhysics(dt) {
+            const targetP = 25 + state.boiler * 1.1 + state.pump * 0.55 - state.cooling * 0.12;
+            state.pressureBar += (targetP - state.pressureBar) * Math.min(1, dt * 1.8);
+            if (state.ventTimer > 0) {
+                state.pressureBar = Math.max(20, state.pressureBar - dt * 55);
+                state.ventTimer = Math.max(0, state.ventTimer - dt);
+            }
+
+            state.t1 = Math.max(25, Math.min(85, 82 - state.cooling * 0.55));
+            const supBonus = state.superheat ? 95 : 0;
+            state.t3 = 220 + state.boiler * 3.1 + supBonus;
+
+            const baseEta = 16 + (state.t3 - state.t1) * 0.032 + (state.pressureBar - 40) * 0.04;
+            const bonusEta = (state.superheat ? 6 : 0) + (state.regen ? 5 : 0);
+            state.eta = Math.max(12, Math.min(48, baseEta + bonusEta));
+            if (state.eta > state.maxEta) state.maxEta = state.eta;
+
+            state.moisture = Math.max(0, Math.min(35, 18 - (state.superheat ? 9 : 0) + (state.pressureBar > 120 ? 5 : 0) - state.boiler * 0.12 + (100 - state.cooling) * 0.08));
+            state.power = Math.max(0, (state.boiler * 0.55 + state.pump * 0.45) * (state.eta / 32) * 1.05);
+
+            // Аюул шалгах
+            const dangerP = state.pressureBar > 140;
+            const dangerM = state.moisture > 20;
+            const gauges = document.getElementById('hud-gauges');
+            const banner = document.getElementById('event-banner');
+            if (dangerP || dangerM) {
+                gauges.classList.add('danger-active');
+                banner.classList.remove('hidden');
+                document.getElementById('event-text').textContent = dangerP
+                    ? 'Даралт 140 bar-аас хэтэрлээ! Уур гарга!'
+                    : 'Чийгшил 20%-аас хэтэрлээ! Турбин эвдэрч байна!';
+                state.hp = Math.max(0, state.hp - dt * 16);
+                alarmLight.intensity = 2.5 + Math.sin(performance.now() * 0.015) * 1.5;
+                if (performance.now() - lastBeep > 550) {
+                    playTone(620, 0.15, 'sawtooth', 0.05);
+                    lastBeep = performance.now();
+                }
+            } else {
+                gauges.classList.remove('danger-active');
+                banner.classList.add('hidden');
+                alarmLight.intensity = 0;
+            }
+
+            if (state.hp <= 0) {
+                triggerGameOver(
+                    dangerP ? 'Дэлбэрэлт! Станцын даралт хэтэрсэн.' : 'Турбины ир чийгшлээс болж гэмтсэн.',
+                    dangerP
+                        ? 'Даралт 140 bar-аас хэтэрвэл "Уур гаргах" хавхлагыг дарж, зуухны галыг бууруулаарай.'
+                        : '"Хэт халаалт" товчийг асаах эсвэл зуухны галыг нэмж чийгшлийг бууруулаарай.'
+                );
+                return;
+            }
+
+            // Үеийн зорилго ба 30 секундын тоолуур
+            const st = stages[state.stageIdx];
+            state.stageTimer = Math.max(0, state.stageTimer - dt);
+            state.totalElapsed += dt;
+
+            const powerOk = state.power >= st.minMW && state.power <= st.maxMW;
+            const etaOk = state.eta >= st.minEta;
+            if (powerOk && etaOk) {
+                state.holdTime += dt;
+                state.score += dt * 45;
+            } else {
+                state.holdTime = Math.max(0, state.holdTime - dt * 0.5);
+            }
+
+            if (state.holdTime >= st.holdReq) {
+                playTone(880, 0.25, 'triangle', 0.08);
+                if (state.stageIdx < stages.length - 1) {
+                    state.paused = true;
+                    document.getElementById('sc-title').textContent = `Үе ${st.id} амжилттай!`;
+                    document.getElementById('sc-desc').textContent = stages[state.stageIdx + 1].tip;
+                    document.getElementById('stage-clear-modal').classList.remove('hidden');
+                } else {
+                    state.victory = true;
+                    state.paused = true;
+                    document.getElementById('vic-score').textContent = Math.round(state.score);
+                    document.getElementById('vic-eta').textContent = state.maxEta.toFixed(1) + '%';
+                    document.getElementById('vic-time').textContent = state.totalElapsed.toFixed(1) + 'с';
+                    document.getElementById('victory-modal').classList.remove('hidden');
+                }
+            } else if (state.stageTimer <= 0) {
+                triggerGameOver('Хугацаа дууслаа! (30 сек)', st.tip);
+            }
+        }
+
+        function triggerGameOver(reason, tip) {
+            state.gameOver = true;
+            state.paused = true;
+            playTone(180, 0.4, 'sawtooth', 0.09);
+            document.getElementById('go-reason').textContent = reason;
+            document.getElementById('go-tip').textContent = 'Зөвлөмж: ' + tip;
+            document.getElementById('go-score').textContent = Math.round(state.score);
+            document.getElementById('gameover-modal').classList.remove('hidden');
+        }
+
+        // T-s диаграмм зурах
+        const tsCanvas = document.getElementById('ts-canvas');
+        const tsCtx = tsCanvas ? tsCanvas.getContext('2d') : null;
+        function drawTS() {
+            if (!tsCtx) return;
+            const w = tsCanvas.width, h = tsCanvas.height;
+            tsCtx.clearRect(0, 0, w, h);
+
+            // Тэнхлэгүүд
+            tsCtx.strokeStyle = 'rgba(148,163,184,0.35)';
+            tsCtx.lineWidth = 1;
+            tsCtx.beginPath();
+            tsCtx.moveTo(22, 12); tsCtx.lineTo(22, h - 18); tsCtx.lineTo(w - 10, h - 18);
+            tsCtx.stroke();
+
+            // Ханасан муруй (dome)
+            tsCtx.strokeStyle = 'rgba(56,189,248,0.4)';
+            tsCtx.setLineDash([4, 3]);
+            tsCtx.beginPath();
+            tsCtx.moveTo(35, h - 22);
+            tsCtx.quadraticCurveTo(110, 15, 195, h - 22);
+            tsCtx.stroke();
+            tsCtx.setLineDash([]);
+
+            // 1-2-3-4 цэгүүд
+            const y1 = h - 24 - (state.t1 - 25) * 0.35;
+            const y3 = Math.max(18, h - 30 - (state.t3 - 200) * 0.22);
+            const x1 = 46, x3 = 175 + (state.superheat ? 28 : 0);
+
+            tsCtx.strokeStyle = '#38bdf8';
+            tsCtx.lineWidth = 2.2;
+            tsCtx.fillStyle = 'rgba(56,189,248,0.16)';
+            tsCtx.beginPath();
+            tsCtx.moveTo(x1, y1);
+            tsCtx.lineTo(x1 + 3, y1 - 10);
+            tsCtx.lineTo(x3 - 20, y3 + 12);
+            tsCtx.lineTo(x3, y3);
+            tsCtx.lineTo(x3, y1);
+            tsCtx.closePath();
+            tsCtx.fill();
+            tsCtx.stroke();
+
+            tsCtx.fillStyle = '#f8fafc';
+            tsCtx.font = 'bold 10px Inter';
+            tsCtx.fillText('1', x1 - 10, y1 + 4);
+            tsCtx.fillText('2', x1 - 6, y1 - 12);
+            tsCtx.fillText('3', x3 + 4, y3 + 4);
+            tsCtx.fillText('4', x3 + 4, y1 + 4);
+        }
+
+        // ============================================================
+        // 6. UI ШИНЭЧЛЭХ БА ТОВЧНУУД
+        // ============================================================
+        function updateUI() {
+            const st = stages[state.stageIdx];
+            document.getElementById('stage-badge').textContent = st.name;
+            const sec = Math.ceil(state.stageTimer);
+            document.getElementById('val-timer').textContent = `00:${sec < 10 ? '0' : ''}${sec}`;
+            document.getElementById('val-hold-text').textContent = `${state.holdTime.toFixed(1)} / ${st.holdReq} сек`;
+            document.getElementById('bar-hold').style.width = Math.min(100, (state.holdTime / st.holdReq) * 100) + '%';
+            document.getElementById('stage-req-text').innerHTML = `Чадал: <strong class="text-indigo-300">${st.minMW}–${st.maxMW} MW</strong> · АҮК: <strong class="text-cyan-300">≥ ${st.minEta}%</strong>`;
+            document.getElementById('val-target-range').textContent = `${st.minMW}–${st.maxMW} MW`;
+
+            document.getElementById('val-score').textContent = Math.round(state.score);
+            document.getElementById('val-power').textContent = state.power.toFixed(1);
+            document.getElementById('bar-power').style.width = Math.min(100, state.power) + '%';
+
+            const ok = state.power >= st.minMW && state.power <= st.maxMW && state.eta >= st.minEta;
+            const badge = document.getElementById('demand-badge');
+            badge.textContent = ok ? 'Таарлаа!' : 'Тохируул';
+            badge.className = ok
+                ? 'text-[8px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300'
+                : 'text-[8px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+
+            document.getElementById('val-eta').textContent = state.eta.toFixed(1) + '%';
+            document.getElementById('val-t3').textContent = Math.round(state.t3) + '°C';
+            document.getElementById('val-moisture').textContent = Math.round(state.moisture) + '%';
+            document.getElementById('val-hp').textContent = Math.round(state.hp) + '%';
+            document.getElementById('val-hp-text').textContent = Math.round(state.hp) + '%';
+            document.getElementById('bar-hp').style.width = state.hp + '%';
+            document.getElementById('val-pressure').textContent = Math.round(state.pressureBar) + ' bar';
+            document.getElementById('bar-pressure').style.width = Math.min(100, (state.pressureBar / 180) * 100) + '%';
+            drawTS();
+        }
+
+        function resetGame() {
+            state.boiler = 42; state.pump = 40; state.cooling = 55;
+            state.superheat = false; state.regen = false;
+            state.pressureBar = 85; state.hp = 100; state.score = 0;
+            state.stageIdx = 0; state.holdTime = 0; state.stageTimer = 30;
+            state.totalElapsed = 0; state.maxEta = 29.5;
+            state.gameOver = false; state.victory = false; state.paused = false;
+
+            document.getElementById('slider-boiler').value = 42;
+            document.getElementById('slider-pump').value = 40;
+            document.getElementById('slider-cooling').value = 55;
+            document.getElementById('lbl-boiler').textContent = '42%';
+            document.getElementById('lbl-pump').textContent = '40%';
+            document.getElementById('lbl-cooling').textContent = '55%';
+            document.getElementById('toggle-superheat').classList.remove('active');
+            document.getElementById('toggle-regen').classList.remove('active');
+            document.getElementById('gameover-modal').classList.add('hidden');
+            document.getElementById('victory-modal').classList.add('hidden');
+            document.getElementById('stage-clear-modal').classList.add('hidden');
+            updateUI();
+        }
+
+        // Гулсуурын эвентүүд
+        document.getElementById('slider-boiler').addEventListener('input', e => {
+            state.boiler = +e.target.value;
+            document.getElementById('lbl-boiler').textContent = state.boiler + '%';
+        });
+        document.getElementById('slider-pump').addEventListener('input', e => {
+            state.pump = +e.target.value;
+            document.getElementById('lbl-pump').textContent = state.pump + '%';
+        });
+        document.getElementById('slider-cooling').addEventListener('input', e => {
+            state.cooling = +e.target.value;
+            document.getElementById('lbl-cooling').textContent = state.cooling + '%';
+        });
+
+        document.getElementById('toggle-superheat').addEventListener('click', function() {
+            state.superheat = !state.superheat;
+            this.classList.toggle('active', state.superheat);
+            playTone(state.superheat ? 520 : 320, 0.1, 'sine', 0.05);
+        });
+        document.getElementById('toggle-regen').addEventListener('click', function() {
+            state.regen = !state.regen;
+            this.classList.toggle('active', state.regen);
+            playTone(state.regen ? 580 : 340, 0.1, 'sine', 0.05);
+        });
+
+        document.getElementById('btn-relief').addEventListener('click', () => {
+            state.ventTimer = 0.7;
+            playTone(220, 0.25, 'triangle', 0.08);
+            steamParticles.forEach(sp => {
+                sp.life = 1;
+                sp.mesh.position.set(-4.5 + (Math.random() - 0.5) * 0.8, 4.4, -3.0 + (Math.random() - 0.5) * 0.8);
+                sp.vx = (Math.random() - 0.5) * 1.2;
+                sp.vy = 2.0 + Math.random() * 1.5;
+                sp.vz = (Math.random() - 0.5) * 1.2;
+            });
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', function() {
+            state.soundOn = !state.soundOn;
+            this.textContent = state.soundOn ? '🔊' : '🔇';
+        });
+        document.getElementById('btn-reset').addEventListener('click', resetGame);
+        document.getElementById('btn-retry').addEventListener('click', resetGame);
+        document.getElementById('btn-play-again').addEventListener('click', resetGame);
+        document.getElementById('btn-help').addEventListener('click', () => {
+            state.paused = true;
+            state.tutStep = 0;
+            renderTut();
+            document.getElementById('tutorial-modal').classList.remove('hidden');
+        });
+        document.getElementById('btn-next-stage').addEventListener('click', () => {
+            state.stageIdx++;
+            state.holdTime = 0;
+            state.stageTimer = stages[state.stageIdx].timeLimit;
+            state.paused = false;
+            document.getElementById('stage-clear-modal').classList.add('hidden');
+        });
+
+        // Заавар
+        function renderTut() {
+            const s = tutSteps[state.tutStep];
+            document.getElementById('tut-step-badge').textContent = s.badge;
+            document.getElementById('tut-title').textContent = s.title;
+            document.getElementById('tut-desc').textContent = s.desc;
+            document.getElementById('btn-tut-next').textContent = state.tutStep === tutSteps.length - 1 ? 'Эхлэх ▶' : 'Дараах →';
+            const dots = document.getElementById('tut-dots').children;
+            for (let i = 0; i < dots.length; i++) {
+                dots[i].className = i === state.tutStep ? 'w-5 h-1.5 rounded-full bg-cyan-400' : 'w-1.5 h-1.5 rounded-full bg-slate-600';
+            }
+        }
+        document.getElementById('btn-tut-next').addEventListener('click', () => {
+            if (state.tutStep < tutSteps.length - 1) {
+                state.tutStep++;
+                renderTut();
+            } else {
+                document.getElementById('tutorial-modal').classList.add('hidden');
+                state.paused = false;
+            }
+        });
+        document.getElementById('btn-tut-skip').addEventListener('click', () => {
+            document.getElementById('tutorial-modal').classList.add('hidden');
+            state.paused = false;
+        });
+
+        // ============================================================
+        // 7. ҮНДСЭН АНИМЕЙШН ДАВТАЛТ
+        // ============================================================
+        let lastTime = performance.now();
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            if (!state.paused && !state.gameOver && !state.victory) {
+                stepPhysics(dt);
+                updateUI();
+            }
+
+            // Хөдөлгөөнт эд ангиуд
+            pumpImpeller.rotation.x += dt * (2 + state.pump * 0.1);
+            turbShaft.rotation.x += dt * (1.5 + state.power * 0.12);
+            fireboxMat.emissiveIntensity = 0.4 + (state.boiler / 100) * 2.4;
+            boilerLight.intensity = 0.5 + (state.boiler / 100) * 3.0;
+
+            // Бөөмсийн урсгал
+            const speed = 0.06 + (state.pump / 100) * 0.18;
+            for (const p of particles) {
+                p.t = (p.t + dt * speed) % 1;
+                p.mesh.position.copy(curve.getPointAt(p.t));
+                if (p.t > 0.28 && p.t < 0.62) {
+                    p.mesh.material.color.setHex(state.superheat ? 0xff4500 : 0xf97316);
+                } else {
+                    p.mesh.material.color.setHex(0x38bdf8);
+                }
+            }
+
+            // Уур гаргах анимейшн
+            for (const sp of steamParticles) {
+                if (sp.life > 0) {
+                    sp.life -= dt * 1.4;
+                    sp.mesh.position.x += sp.vx * dt;
+                    sp.mesh.position.y += sp.vy * dt;
+                    sp.mesh.position.z += sp.vz * dt;
+                    sp.mesh.material.opacity = Math.max(0, sp.life * 0.7);
+                } else {
+                    sp.mesh.material.opacity = 0;
+                }
+            }
+
+            updateLabels();
+            renderer.render(scene, camera);
+        }
+        updateUI();
+        requestAnimationFrame(animate);
+    </script>
+</body>
+</html>
