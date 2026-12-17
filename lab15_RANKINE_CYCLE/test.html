@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ренкиний Цикл v2: ДЦС Удирдлагын Тоглоом</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+        .bg-grid {
+            background-image: 
+                linear-gradient(to right, rgba(203, 213, 225, 0.35) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(203, 213, 225, 0.35) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        @keyframes flow {
+            from { stroke-dashoffset: 36; }
+            to { stroke-dashoffset: 0; }
+        }
+        .pipe-flow {
+            stroke-dasharray: 10 8;
+            animation: flow 1.5s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .spin-element {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: spin 2s linear infinite;
+        }
+        @keyframes flicker {
+            0%, 100% { transform: scaleY(1) translateY(0); opacity: 0.9; }
+            50% { transform: scaleY(1.12) translateY(-2px); opacity: 1; }
+        }
+        .flame {
+            transform-box: fill-box;
+            transform-origin: bottom center;
+            animation: flicker 0.45s ease-in-out infinite;
+        }
+        @keyframes alarmPulse {
+            0%, 100% { background-color: #dc2626; }
+            50% { background-color: #991b1b; }
+        }
+        .alarm-active {
+            animation: alarmPulse 0.8s ease-in-out infinite;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 9999px;
+            background: #e2e8f0;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 9999px;
+            background: #ffffff;
+            border: 3px solid currentColor;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 9999px;
+            background: #ffffff;
+            border: 3px solid currentColor;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+        }
+        .state-point {
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .state-point:hover {
+            transform: scale(1.22);
+        }
+    </style>
+</head>
+<body class="bg-grid min-h-screen flex flex-col">
+
+    <!-- Дээд удирдлагын самбар -->
+    <header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center text-white shadow-md">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">
+                            Ренкиний Цикл: <span class="text-blue-600">ДЦС Удирдлагын Тоглоом</span>
+                        </h1>
+                        <span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-blue-100 text-blue-700">v2.0</span>
+                    </div>
+                    <p class="text-xs text-slate-500 font-medium">Энтальпи/Энтропийн симуляци, түвшингийн горим ба сүлжээний ачааллын удирдлага</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Түвшин сонгогч -->
+                <select id="select-level" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition cursor-pointer">
+                    <option value="1">Түвшин 1: Тогтвортой горим</option>
+                    <option value="2">Түвшин 2: Оргил ачаалал</option>
+                    <option value="3">Түвшин 3: Зуны халуун</option>
+                </select>
+
+                <!-- Дууны товч -->
+                <button id="btn-sound" title="Дуу асаах/унтраах" class="px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition">
+                    🔇
+                </button>
+
+                <button id="btn-help" class="px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition">
+                    Заавар
+                </button>
+
+                <button id="btn-toggle" class="px-4 py-2 rounded-lg text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition flex items-center gap-1.5">
+                    <span id="toggle-icon">▶</span>
+                    <span id="toggle-text">Эхлүүлэх</span>
+                </button>
+
+                <button id="btn-reset" class="px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 shadow-sm transition">
+                    ↺ Дахин
+                </button>
+            </div>
+        </div>
+
+        <!-- Аюулын дохио / Гэнэтийн үйл явдлын зурвас -->
+        <div id="alarm-banner" class="hidden alarm-active text-white text-xs sm:text-sm font-bold px-4 py-2 text-center tracking-wide">
+            АНХААРУУЛГА: Даралт 18 MPa-аас хэтэрлээ! Ослын хавхлага (PRV) дар эсвэл зуухны галыг бууруул!
+        </div>
+        <div id="event-banner" class="hidden bg-amber-500 text-slate-950 text-xs sm:text-sm font-bold px-4 py-1.5 text-center">
+            <span id="event-text">Гэнэтийн өөрчлөлт!</span>
+        </div>
+    </header>
+
+    <!-- Гол контент -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex-1 flex flex-col gap-4">
+
+        <!-- Телеметрийн 6 карт -->
+        <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
+                    <span>Уурын даралт (P)</span>
+                    <span id="pressure-status" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">Хэвийн</span>
+                </div>
+                <div class="mt-1 flex items-baseline gap-1">
+                    <span id="val-pressure" class="text-2xl font-extrabold text-slate-900">10.0</span>
+                    <span class="text-xs font-semibold text-slate-500">MPa</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full mt-2 overflow-hidden">
+                    <div id="bar-pressure" class="h-full bg-emerald-500 transition-all duration-150" style="width: 42%"></div>
+                </div>
+                <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                    <span>0</span>
+                    <span>Аюул: &gt;18</span>
+                    <span>24</span>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex flex-col justify-between">
+                <span class="text-xs font-semibold text-slate-500">Уурын температур (T₃)</span>
+                <div class="mt-1 flex items-baseline gap-1">
+                    <span id="val-t3" class="text-2xl font-extrabold text-orange-600">480</span>
+                    <span class="text-xs font-semibold text-slate-500">°C</span>
+                </div>
+                <p id="steam-state" class="text-[11px] font-semibold text-orange-600/90 mt-2">Хэт халаасан уур</p>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex flex-col justify-between">
+                <span class="text-xs font-semibold text-slate-500">Дулааны АҮК (η)</span>
+                <div class="mt-1 flex items-baseline gap-1">
+                    <span id="val-eta" class="text-2xl font-extrabold text-blue-600">35.2</span>
+                    <span class="text-xs font-semibold text-slate-500">%</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-2">Цэвэр ажил: <strong id="val-wnet" class="text-slate-700">1,120 kJ/kg</strong></p>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex flex-col justify-between">
+                <span class="text-xs font-semibold text-slate-500">Цахилгаан чадал</span>
+                <div class="mt-1 flex items-baseline gap-1">
+                    <span id="val-power" class="text-2xl font-extrabold text-emerald-600">120</span>
+                    <span class="text-xs font-semibold text-slate-500">MW</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-2">Зорилтот: <strong id="val-target" class="text-indigo-600">120 MW</strong></p>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex flex-col justify-between">
+                <span class="text-xs font-semibold text-slate-500">Үйлдвэрлэсэн эрчим хүч</span>
+                <div class="mt-1 flex items-baseline gap-1">
+                    <span id="val-score" class="text-2xl font-extrabold text-indigo-600">0.0</span>
+                    <span class="text-xs font-semibold text-slate-500">MWh</span>
+                </div>
+                <p id="demand-match" class="text-[11px] font-semibold text-emerald-600 mt-2">Ачаалалд нийцсэн</p>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
+                    <span>Турбины бүтэн байдал</span>
+                    <span id="val-health-label" class="text-[10px] font-bold text-emerald-600">Сайн</span>
+                </div>
+                <div class="mt-1 flex items-baseline gap-1">
+                    <span id="val-health" class="text-2xl font-extrabold text-slate-900">100</span>
+                    <span class="text-xs font-semibold text-slate-500">%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full mt-2 overflow-hidden">
+                    <div id="bar-health" class="h-full bg-emerald-500 transition-all duration-150" style="width: 100%"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Гол хэсэг: SVG Схем + T-s Диаграмм -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+            <!-- Технологийн схем (7/12) -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Ренкиний циклийн технологийн схем</h2>
+                        <p class="text-xs text-slate-500">1–4 цэг дээр дарж тухайн цэгийн термодинамик төлөвийг үзнэ үү</p>
+                    </div>
+                    <button id="btn-prv" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 transition">
+                        ⚡ Ослын хавхлага (PRV)
+                    </button>
+                </div>
+
+                <div class="relative flex-1 bg-slate-50/70 rounded-xl border border-slate-200/80 overflow-hidden flex items-center justify-center min-h-[300px]">
+                    <svg id="rankine-svg" viewBox="0 0 640 380" class="w-full h-full max-h-[360px]">
+                        <defs>
+                            <linearGradient id="boilerGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#f97316"/>
+                                <stop offset="100%" stop-color="#dc2626"/>
+                            </linearGradient>
+                            <linearGradient id="turbineGrad" x1="0" y1="0" x2="1" y2="0">
+                                <stop offset="0%" stop-color="#ea580c"/>
+                                <stop offset="100%" stop-color="#8b5cf6"/>
+                            </linearGradient>
+                            <linearGradient id="condenserGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#c4b5fd"/>
+                                <stop offset="100%" stop-color="#38bdf8"/>
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Хоолойнууд -->
+                        <path d="M 320 315 L 130 315 L 130 270" fill="none" stroke="#bae6fd" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path id="pipe-41" d="M 320 315 L 130 315 L 130 270" fill="none" stroke="#0284c7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="pipe-flow"/>
+
+                        <path d="M 130 220 L 130 85 L 250 85" fill="none" stroke="#bfdbfe" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path id="pipe-12" d="M 130 220 L 130 85 L 250 85" fill="none" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="pipe-flow"/>
+
+                        <path d="M 370 85 L 495 85 L 495 160" fill="none" stroke="#fed7aa" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path id="pipe-3" d="M 370 85 L 495 85 L 495 160" fill="none" stroke="#ea580c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="pipe-flow"/>
+
+                        <path d="M 495 230 L 495 315 L 380 315" fill="none" stroke="#ddd6fe" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path id="pipe-4" d="M 495 230 L 495 315 L 380 315" fill="none" stroke="#7c3aed" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="pipe-flow"/>
+
+                        <!-- Уурын зуух -->
+                        <g transform="translate(245, 42)">
+                            <rect x="0" y="0" width="130" height="90" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
+                            <rect x="8" y="8" width="114" height="50" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+                            <path d="M 12 36 Q 35 28, 65 36 T 118 36" fill="none" stroke="#ea580c" stroke-width="3" opacity="0.7"/>
+                            <text x="65" y="28" text-anchor="middle" font-size="11" font-weight="800" fill="#9a3412">УУРЫН ЗУУХ</text>
+                            <g id="boiler-flames" transform="translate(22, 82)">
+                                <path class="flame" d="M 10 0 Q 2 -14 14 -22 Q 26 -14 18 0 Z" fill="url(#boilerGrad)"/>
+                                <path class="flame" style="animation-delay: 0.15s" d="M 34 0 Q 26 -18 42 -26 Q 58 -18 50 0 Z" fill="url(#boilerGrad)"/>
+                                <path class="flame" style="animation-delay: 0.3s" d="M 62 0 Q 54 -14 66 -22 Q 78 -14 70 0 Z" fill="url(#boilerGrad)"/>
+                            </g>
+                            <text x="65" y="106" text-anchor="middle" font-size="11" font-weight="700" fill="#ea580c">Q_ор = <tspan id="svg-qin">55%</tspan></text>
+                        </g>
+
+                        <!-- Насос -->
+                        <g transform="translate(130, 245)">
+                            <circle cx="0" cy="0" r="30" fill="#eff6ff" stroke="#1d4ed8" stroke-width="3"/>
+                            <g id="pump-impeller" class="spin-element">
+                                <path d="M 0 -20 L 6 -4 L 20 0 L 6 4 L 0 20 L -6 4 L -20 0 L -6 -4 Z" fill="#2563eb"/>
+                                <circle cx="0" cy="0" r="5" fill="#ffffff"/>
+                            </g>
+                            <text x="-42" y="4" text-anchor="end" font-size="11" font-weight="800" fill="#1e3a8a">НАСОС</text>
+                            <text x="-42" y="18" text-anchor="end" font-size="10" font-weight="600" fill="#3b82f6" id="svg-pump">50%</text>
+                        </g>
+
+                        <!-- Турбин & Генератор -->
+                        <g transform="translate(495, 195)">
+                            <polygon points="-32,-34 32,-20 32,20 -32,34" fill="url(#turbineGrad)" stroke="#475569" stroke-width="3" opacity="0.92"/>
+                            <g id="turbine-rotor" class="spin-element">
+                                <line x1="-18" y1="0" x2="18" y2="0" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+                                <line x1="0" y1="-18" x2="0" y2="18" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+                                <circle cx="0" cy="0" r="6" fill="#0f172a" stroke="#ffffff" stroke-width="2"/>
+                            </g>
+                            <line x1="32" y1="0" x2="62" y2="0" stroke="#334155" stroke-width="5"/>
+                            <rect x="62" y="-22" width="46" height="44" rx="8" fill="#10b981" stroke="#065f46" stroke-width="2.5"/>
+                            <text x="85" y="-2" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">G</text>
+                            <text x="85" y="13" text-anchor="middle" font-size="9" font-weight="700" fill="#d1fae5" id="svg-mw">120 MW</text>
+                            <text x="0" y="-44" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">ТУРБИН</text>
+                        </g>
+
+                        <!-- Конденсатор -->
+                        <g transform="translate(275, 282)">
+                            <rect x="0" y="0" width="115" height="66" rx="12" fill="url(#condenserGrad)" stroke="#0284c7" stroke-width="3"/>
+                            <path d="M -12 18 L 95 18 Q 105 18 105 26 Q 105 33 95 33 L 18 33 Q 8 33 8 41 Q 8 48 18 48 L 125 48" fill="none" stroke="#0369a1" stroke-width="3.5" stroke-linecap="round"/>
+                            <text x="57" y="13" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a">КОНДЕНСАТОР</text>
+                            <text x="57" y="82" text-anchor="middle" font-size="11" font-weight="700" fill="#0284c7">Хөргөлт: <tspan id="svg-cool">50%</tspan></text>
+                        </g>
+
+                        <!-- Төлөвийн цэгүүд -->
+                        <g class="state-point" data-point="1" transform="translate(130, 315)">
+                            <circle r="13" fill="#0284c7" stroke="#ffffff" stroke-width="2.5"/>
+                            <text y="4" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">1</text>
+                        </g>
+                        <g class="state-point" data-point="2" transform="translate(130, 85)">
+                            <circle r="13" fill="#1d4ed8" stroke="#ffffff" stroke-width="2.5"/>
+                            <text y="4" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">2</text>
+                        </g>
+                        <g class="state-point" data-point="3" transform="translate(495, 85)">
+                            <circle r="13" fill="#ea580c" stroke="#ffffff" stroke-width="2.5"/>
+                            <text y="4" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">3</text>
+                        </g>
+                        <g class="state-point" data-point="4" transform="translate(495, 315)">
+                            <circle r="13" fill="#7c3aed" stroke="#ffffff" stroke-width="2.5"/>
+                            <text y="4" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">4</text>
+                        </g>
+                    </svg>
+
+                    <!-- Сонгосон цэгийн карт -->
+                    <div id="point-info" class="absolute bottom-3 left-3 bg-white/95 backdrop-blur border border-slate-200 rounded-xl shadow-md px-3 py-2 text-xs max-w-[275px]">
+                        <div class="font-extrabold text-slate-900 flex items-center gap-1.5">
+                            <span id="pt-badge" class="w-4 h-4 rounded-full bg-orange-500 text-white inline-flex items-center justify-center text-[10px]">3</span>
+                            <span id="pt-title">Цэг 3: Уурын зуухны гаралт</span>
+                        </div>
+                        <p id="pt-desc" class="text-slate-600 mt-0.5 leading-snug">Өндөр даралт, температуртай хэт халаасан уур турбинд орж байна.</p>
+                        <div class="mt-1 flex flex-wrap gap-2.5 font-semibold text-slate-800">
+                            <span>T = <span id="pt-temp">480</span> °C</span>
+                            <span>P = <span id="pt-press">10.0</span> MPa</span>
+                            <span>h = <span id="pt-h">3374</span> kJ/kg</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- T-s Диаграмм (5/12) -->
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col">
+                <div class="flex items-center justify-between mb-2">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">T–s диаграмм</h2>
+                        <p class="text-xs text-slate-500">Хүрээний талбай нь цэвэр ажлыг илэрхийлнэ</p>
+                    </div>
+                    <span id="moisture-badge" class="px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200">x₄ = 0.88</span>
+                </div>
+                <div class="flex-1 bg-slate-50/70 rounded-xl border border-slate-200/80 p-2 flex items-center justify-center min-h-[260px]">
+                    <canvas id="ts-canvas" class="w-full h-full max-h-[320px]"></canvas>
+                </div>
+                <div class="mt-2.5 grid grid-cols-3 gap-2 text-center text-[11px]">
+                    <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-200">
+                        <span class="text-slate-500 block">T₁</span>
+                        <strong id="ts-t1" class="text-sky-600 text-xs">45 °C</strong>
+                    </div>
+                    <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-200">
+                        <span class="text-slate-500 block">T₃</span>
+                        <strong id="ts-t3" class="text-orange-600 text-xs">480 °C</strong>
+                    </div>
+                    <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-200">
+                        <span class="text-slate-500 block">Уурын чанар (x₄)</span>
+                        <strong id="ts-x4" class="text-purple-600 text-xs">0.88</strong>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Сүлжээний ачааллын график (Sparkline) -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">Сүлжээний ачааллын түүх (Бодит MW vs Зорилтот MW)</h2>
+                    <p class="text-xs text-slate-500">Ногоон: Үйлдвэрлэж буй чадал • Индиго тасархай: Сүлжээний хэрэгцээ</p>
+                </div>
+                <span id="level-note" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200">
+                    Түвшин 1: Тогтвортой 120 MW орчим ачааллыг барьж, өндөр АҮК хадгална уу.
+                </span>
+            </div>
+            <div class="h-28 w-full bg-slate-50/70 rounded-xl border border-slate-200/80 p-2">
+                <canvas id="load-canvas" class="w-full h-full"></canvas>
+            </div>
+        </section>
+
+        <!-- Удирдлагын хөшүүргүүд -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="flex flex-col gap-2">
+                    <div class="flex justify-between items-center">
+                        <label for="slider-boiler" class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-full bg-orange-500"></span>
+                            Зуухны гал (Q_in)
+                        </label>
+                        <span id="lbl-boiler" class="text-sm font-extrabold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200">55%</span>
+                    </div>
+                    <input type="range" id="slider-boiler" min="0" max="100" value="55" class="text-orange-500">
+                    <p class="text-[11px] text-slate-500">T₃ ба даралтыг өсгөнө. 18 MPa-аас хэтэрвэл аюултай.</p>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <div class="flex justify-between items-center">
+                        <label for="slider-pump" class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-full bg-blue-600"></span>
+                            Насосны хурд (Масс урсгал)
+                        </label>
+                        <span id="lbl-pump" class="text-sm font-extrabold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">50%</span>
+                    </div>
+                    <input type="range" id="slider-pump" min="10" max="100" value="50" class="text-blue-600">
+                    <p class="text-[11px] text-slate-500">Урсгал ба чадлыг нэмэгдүүлж, зуухыг хөргөнө.</p>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <div class="flex justify-between items-center">
+                        <label for="slider-cooling" class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-full bg-sky-500"></span>
+                            Конденсаторын хөргөлт
+                        </label>
+                        <span id="lbl-cooling" class="text-sm font-extrabold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-200">50%</span>
+                    </div>
+                    <input type="range" id="slider-cooling" min="10" max="100" value="50" class="text-sky-500">
+                    <p class="text-[11px] text-slate-500">T₁-ийг бууруулж АҮК-ийг нэмэгдүүлнэ (гэхдээ хэт хүйтэн нь x₄-ийг бууруулж болно).</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Заавар Modal -->
+    <div id="help-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-extrabold text-slate-900">Тоглоомын заавар (v2.0)</h3>
+                <button id="btn-close-help" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+            </div>
+            <ul class="list-disc pl-5 space-y-2 text-sm text-slate-600 leading-relaxed">
+                <li><strong>Зорилго:</strong> Даралтыг <strong>18 MPa</strong>-аас доош, уурын чанар (<strong>x₄</strong>)-ыг хэт чийглэг биш байлгаж, үйлдвэрлэж буй <strong>MW</strong>-ийг зорилтот ачаалалд ойртуулан аль болох их <strong>MWh</strong> цуглуулна.</li>
+                <li><strong>Ослын хавхлага (PRV):</strong> Даралт огцом өсөх үед дарж даралтыг шууд бууруулна (бага зэрэг эрчим хүчний алдагдалтай).</li>
+                <li><strong>Түвшин сонголт:</strong> Сүлжээний өөр өөр горим болон зуны хөргөлтийн нөхцөлийг туршиж үзээрэй.</li>
+            </ul>
+            <button id="btn-ok-help" class="mt-5 w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition">Ойлголоо</button>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameover-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-red-200 text-center">
+            <div class="w-16 h-16 mx-auto rounded-full bg-red-100 text-red-600 flex items-center justify-center text-3xl mb-3">⚠</div>
+            <h3 class="text-2xl font-extrabold text-slate-900">Турбин гэмтлээ!</h3>
+            <p id="go-reason" class="text-sm text-slate-600 mt-1">Аюулгүй хязгаар хэтэрлээ.</p>
+            <div class="grid grid-cols-2 gap-3 my-5">
+                <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+                    <span class="text-xs text-slate-500 block">Нийт эрчим хүч</span>
+                    <strong id="go-score" class="text-xl font-extrabold text-indigo-600">0.0 MWh</strong>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+                    <span class="text-xs text-slate-500 block">Дээд АҮК</span>
+                    <strong id="go-eta" class="text-xl font-extrabold text-blue-600">0.0%</strong>
+                </div>
+            </div>
+            <button id="btn-retry" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition">Дахин эхлүүлэх</button>
+        </div>
+    </div>
+
+    <script>
+        // ====== ВЕБ АУДИО (ЭНГИЙН СИНТЕЗАТОР) ======
+        const audioCtxState = { enabled: false, ctx: null };
+        function playTone(freq, duration = 0.14, type = 'sine', gainVal = 0.04) {
+            if (!audioCtxState.enabled) return;
+            try {
+                if (!audioCtxState.ctx) {
+                    audioCtxState.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                const ctx = audioCtxState.ctx;
+                if (ctx.state === 'suspended') ctx.resume();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.value = freq;
+                gain.gain.value = gainVal;
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            } catch (_) {}
+        }
+
+        // ====== ТҮВШНИЙ ТОХИРГОО ======
+        const levelConfigs = {
+            1: {
+                note: 'Түвшин 1: Тогтвортой 120 MW орчим ачааллыг барьж, өндөр АҮК хадгална уу.',
+                baseTarget: 120,
+                ampTarget: 12,
+                freqTarget: 0.12,
+                coolingPenalty: 0
+            },
+            2: {
+                note: 'Түвшин 2: Оргил ачаалал! Сүлжээний эрэлт 90–210 MW хооронд хүчтэй хэлбэлзэнэ.',
+                baseTarget: 150,
+                ampTarget: 55,
+                freqTarget: 0.25,
+                coolingPenalty: 0
+            },
+            3: {
+                note: 'Түвшин 3: Зуны халуун өдөр! Хөргөлтийн үр ашиг буурсан тул хөргөлт ба галыг нарийн тааруул.',
+                baseTarget: 140,
+                ampTarget: 28,
+                freqTarget: 0.18,
+                coolingPenalty: 14
+            }
+        };
+
+        // ====== ТӨЛӨВ ======
+        const state = {
+            running: false,
+            gameOver: false,
+            level: 1,
+            boiler: 55,
+            pump: 50,
+            cooling: 50,
+            pressure: 10.0,
+            t3: 480,
+            t1: 45,
+            eta: 35.0,
+            maxEta: 35.0,
+            wNet: 1100,
+            power: 120,
+            targetPower: 120,
+            x4: 0.88,
+            score: 0,
+            health: 100,
+            selectedPoint: 3,
+            simTime: 0,
+            eventTimer: 12,
+            eventActiveText: '',
+            eventRemaining: 0,
+            history: [] // { p, target }
+        };
+
+        const pointMeta = {
+            1: { title: 'Цэг 1: Конденсатор → Насос', desc: 'Хөрсөн ханасан шингэн насос руу орж байна.', color: '#0284c7' },
+            2: { title: 'Цэг 2: Насос → Зуух', desc: 'Өндөр даралтад шахагдсан шингэн уурын зууханд орж байна.', color: '#1d4ed8' },
+            3: { title: 'Цэг 3: Зуух → Турбин', desc: 'Өндөр даралт, температуртай хэт халаасан уур турбинд орж байна.', color: '#ea580c' },
+            4: { title: 'Цэг 4: Турбин → Конденсатор', desc: 'Тэлэлтийн дараах уур конденсаторт хөрч байна.', color: '#7c3aed' }
+        };
+
+        // DOM холбоос
+        const el = {
+            selectLevel: document.getElementById('select-level'),
+            levelNote: document.getElementById('level-note'),
+            btnSound: document.getElementById('btn-sound'),
+            toggleBtn: document.getElementById('btn-toggle'),
+            toggleIcon: document.getElementById('toggle-icon'),
+            toggleText: document.getElementById('toggle-text'),
+            resetBtn: document.getElementById('btn-reset'),
+            helpBtn: document.getElementById('btn-help'),
+            helpModal: document.getElementById('help-modal'),
+            closeHelp: document.getElementById('btn-close-help'),
+            okHelp: document.getElementById('btn-ok-help'),
+            gameOverModal: document.getElementById('gameover-modal'),
+            retryBtn: document.getElementById('btn-retry'),
+            btnPrv: document.getElementById('btn-prv'),
+            alarmBanner: document.getElementById('alarm-banner'),
+            eventBanner: document.getElementById('event-banner'),
+            eventText: document.getElementById('event-text'),
+
+            sliderBoiler: document.getElementById('slider-boiler'),
+            sliderPump: document.getElementById('slider-pump'),
+            sliderCooling: document.getElementById('slider-cooling'),
+            lblBoiler: document.getElementById('lbl-boiler'),
+            lblPump: document.getElementById('lbl-pump'),
+            lblCooling: document.getElementById('lbl-cooling'),
+
+            valPressure: document.getElementById('val-pressure'),
+            pressureStatus: document.getElementById('pressure-status'),
+            barPressure: document.getElementById('bar-pressure'),
+            valT3: document.getElementById('val-t3'),
+            steamState: document.getElementById('steam-state'),
+            valEta: document.getElementById('val-eta'),
+            valWnet: document.getElementById('val-wnet'),
+            valPower: document.getElementById('val-power'),
+            valTarget: document.getElementById('val-target'),
+            valScore: document.getElementById('val-score'),
+            demandMatch: document.getElementById('demand-match'),
+            valHealth: document.getElementById('val-health'),
+            valHealthLabel: document.getElementById('val-health-label'),
+            barHealth: document.getElementById('bar-health'),
+
+            svgQin: document.getElementById('svg-qin'),
+            svgPump: document.getElementById('svg-pump'),
+            svgCool: document.getElementById('svg-cool'),
+            svgMw: document.getElementById('svg-mw'),
+            boilerFlames: document.getElementById('boiler-flames'),
+            pumpImpeller: document.getElementById('pump-impeller'),
+            turbineRotor: document.getElementById('turbine-rotor'),
+
+            ptBadge: document.getElementById('pt-badge'),
+            ptTitle: document.getElementById('pt-title'),
+            ptDesc: document.getElementById('pt-desc'),
+            ptTemp: document.getElementById('pt-temp'),
+            ptPress: document.getElementById('pt-press'),
+            ptH: document.getElementById('pt-h'),
+
+            tsCanvas: document.getElementById('ts-canvas'),
+            tsT1: document.getElementById('ts-t1'),
+            tsT3: document.getElementById('ts-t3'),
+            tsX4: document.getElementById('ts-x4'),
+            moistureBadge: document.getElementById('moisture-badge'),
+            loadCanvas: document.getElementById('load-canvas'),
+
+            goReason: document.getElementById('go-reason'),
+            goScore: document.getElementById('go-score'),
+            goEta: document.getElementById('go-eta')
+        };
+
+        // ====== ЭНТАЛЬПИ / ЭНТРОПИЙН ОЙРОЛЦОО ТООЦОО ======
+        function calcThermodynamics(dt) {
+            state.simTime += dt;
+            const cfg = levelConfigs[state.level];
+
+            // Гэнэтийн үйл явдлын таймер
+            if (state.eventRemaining > 0) {
+                state.eventRemaining -= dt;
+                if (state.eventRemaining <= 0) {
+                    state.eventActiveText = '';
+                    el.eventBanner.classList.add('hidden');
+                }
+            } else {
+                state.eventTimer -= dt;
+                if (state.eventTimer <= 0) {
+                    state.eventTimer = 16 + Math.random() * 10;
+                    state.eventRemaining = 7;
+                    const roll = Math.random();
+                    if (roll < 0.5) {
+                        state.cooling = Math.max(10, state.cooling - 15);
+                        el.sliderCooling.value = state.cooling;
+                        state.eventActiveText = 'Гэнэтийн саатал: Хөргөлтийн усны урсгал 15% буурлаа!';
+                    } else {
+                        state.boiler = Math.min(100, state.boiler + 12);
+                        el.sliderBoiler.value = state.boiler;
+                        state.eventActiveText = 'Гэнэтийн өөрчлөлт: Зуухны дулаан өгөлт +12% нэмэгдлээ!';
+                    }
+                    el.eventText.textContent = state.eventActiveText;
+                    el.eventBanner.classList.remove('hidden');
+                    playTone(520, 0.2, 'triangle', 0.05);
+                }
+            }
+
+            // Зорилтот чадал
+            state.targetPower = Math.max(
+                50,
+                Math.round(cfg.baseTarget + cfg.ampTarget * Math.sin(state.simTime * cfg.freqTarget))
+            );
+
+            // Дулааны ба даралтын инерци
+            const targetP = Math.max(1.2, (state.boiler * 0.22) - (state.pump - 50) * 0.042);
+            state.pressure += (targetP - state.pressure) * Math.min(1, dt * 1.35);
+
+            const targetT3 = Math.max(250, 270 + state.boiler * 3.5 - (state.pump - 50) * 1.0);
+            state.t3 += (targetT3 - state.t3) * Math.min(1, dt * 1.15); // Зуух удаан халж/хөрнө
+
+            const effectiveCooling = Math.max(10, state.cooling - cfg.coolingPenalty);
+            const targetT1 = Math.max(25, 68 - (effectiveCooling - 10) * 0.42);
+            state.t1 += (targetT1 - state.t1) * Math.min(1, dt * 1.4);
+
+            // Энтальпи (kJ/kg) ба Энтропи (kJ/kg·K) үнэлгээ
+            // Цэг 1: хөрсөн шингэн
+            const h1 = 4.18 * state.t1;
+            const s1 = 0.015 * state.t1 + 0.35;
+
+            // Цэг 2: насосны шахалт (w_pump = v * dP)
+            const wPump = state.pressure * 1.02; // kJ/kg
+            const h2 = h1 + wPump;
+
+            // Цэг 3: хэт халаасан уур
+            const h3 = 2780 + (state.t3 - 250) * 2.15 - state.pressure * 8.5;
+            const s3 = 6.75 + (state.t3 - 300) * 0.0042 - state.pressure * 0.032;
+
+            // Изоентроп тэлэлтийн цэг 4s ба бодит турбины АҮК (~0.86)
+            const h4s = 2120 + (state.t1 - 45) * 2.4 - (state.pressure - 10) * 14;
+            const etaTurb = 0.86;
+            const h4 = h3 - etaTurb * Math.max(150, h3 - h4s);
+
+            // Цэвэр ажил ба дулааны АҮК
+            state.wNet = Math.max(80, (h3 - h4) - wPump);
+            const qIn = Math.max(500, h3 - h2);
+            state.eta = Math.min(46, Math.max(6, (state.wNet / qIn) * 100));
+            if (state.eta > state.maxEta) state.maxEta = state.eta;
+
+            // Уурын чанар x4 (0.65 .. 1.0)
+            state.x4 = Math.min(1.0, Math.max(0.65, 0.73 + (state.t3 - 320) / 1300 - state.pressure / 90 - (60 - state.t1) * 0.0015));
+
+            // Цахилгаан чадал (MW)
+            const massFlowKgS = (state.pump / 50) * 108; // ~108 kg/s үед 120 MW орчим
+            state.power = Math.max(0, Math.round((massFlowKgS * state.wNet) / 1000));
+
+            // Түүх хадгалах (секунд тутамд ойролцоогоор)
+            if (state.history.length === 0 || state.simTime - state.history[state.history.length - 1].t >= 0.5) {
+                state.history.push({ t: state.simTime, p: state.power, target: state.targetPower });
+                if (state.history.length > 120) state.history.shift();
+            }
+
+            // Гэмтэл ба оноо
+            let damageRate = 0;
+            if (state.pressure > 18) damageRate += (state.pressure - 18) * 4.0;
+            if (state.x4 < 0.75) damageRate += (0.75 - state.x4) * 32;
+
+            if (damageRate > 0) {
+                state.health = Math.max(0, state.health - damageRate * dt);
+                if (Math.random() < dt * 2.5) playTone(220, 0.12, 'sawtooth', 0.03);
+            } else {
+                state.health = Math.min(100, state.health + 1.0 * dt);
+            }
+
+            const diffRatio = Math.abs(state.power - state.targetPower) / Math.max(50, state.targetPower);
+            const matchMult = diffRatio < 0.12 ? 1.5 : diffRatio < 0.25 ? 1.0 : 0.4;
+            state.score += (state.power / 120) * matchMult * (dt * 0.8);
+
+            if (state.health <= 0 && !state.gameOver) {
+                triggerGameOver(state.pressure > 18
+                    ? 'Даралт 18 MPa-аас хэтэрч турбин/зуух гэмтлээ.'
+                    : 'Уурын чийгшил ихэссэнээс турбины далбаа элэгдлээ.');
+            }
+
+            return { h1, h2, h3, h4, s1, s3 };
+        }
+
+        function triggerGameOver(reason) {
+            state.gameOver = true;
+            state.running = false;
+            updateToggleButton();
+            el.goReason.textContent = reason;
+            el.goScore.textContent = `${state.score.toFixed(1)} MWh`;
+            el.goEta.textContent = `${state.maxEta.toFixed(1)}%`;
+            el.gameOverModal.classList.remove('hidden');
+            playTone(150, 0.4, 'sawtooth', 0.06);
+        }
+
+        // ====== ДЭЛГЭЦ ШИНЭЧЛЭХ ======
+        function renderUI(thermo = null) {
+            el.lblBoiler.textContent = `${state.boiler}%`;
+            el.lblPump.textContent = `${state.pump}%`;
+            el.lblCooling.textContent = `${state.cooling}%`;
+
+            el.svgQin.textContent = `${state.boiler}%`;
+            el.svgPump.textContent = `${state.pump}%`;
+            el.svgCool.textContent = `${state.cooling}%`;
+            el.svgMw.textContent = `${state.power} MW`;
+
+            const flameScale = 0.35 + (state.boiler / 100) * 0.95;
+            el.boilerFlames.style.transform = `translate(22px, 82px) scale(${flameScale})`;
+            el.boilerFlames.style.display = state.boiler > 2 ? 'block' : 'none';
+
+            el.pumpImpeller.style.animationDuration = `${Math.max(0.4, 2.8 - (state.pump / 100) * 2.1)}s`;
+            el.pumpImpeller.style.animationPlayState = state.running ? 'running' : 'paused';
+
+            el.turbineRotor.style.animationDuration = `${Math.max(0.35, 2.5 - Math.min(1, state.power / 220) * 2.0)}s`;
+            el.turbineRotor.style.animationPlayState = (state.running && state.power > 5) ? 'running' : 'paused';
+
+            el.valPressure.textContent = state.pressure.toFixed(1);
+            el.barPressure.style.width = `${Math.min(100, Math.max(0, (state.pressure / 24) * 100))}%`;
+
+            const isDanger = state.pressure > 18;
+            const isWarn = state.pressure > 15 && !isDanger;
+            el.alarmBanner.classList.toggle('hidden', !isDanger);
+
+            if (isDanger) {
+                el.pressureStatus.textContent = 'АЮУЛ!';
+                el.pressureStatus.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700';
+                el.barPressure.className = 'h-full bg-red-600 transition-all duration-150';
+            } else if (isWarn) {
+                el.pressureStatus.textContent = 'Өндөр';
+                el.pressureStatus.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700';
+                el.barPressure.className = 'h-full bg-amber-500 transition-all duration-150';
+            } else {
+                el.pressureStatus.textContent = 'Хэвийн';
+                el.pressureStatus.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700';
+                el.barPressure.className = 'h-full bg-emerald-500 transition-all duration-150';
+            }
+
+            el.valT3.textContent = Math.round(state.t3);
+            el.steamState.textContent = state.t3 > 320 ? 'Хэт халаасан уур' : 'Ханах орчмын уур';
+
+            el.valEta.textContent = state.eta.toFixed(1);
+            el.valWnet.textContent = `${Math.round(state.wNet).toLocaleString()} kJ/kg`;
+            el.valPower.textContent = state.power;
+            el.valTarget.textContent = `${state.targetPower} MW`;
+            el.valScore.textContent = state.score.toFixed(1);
+
+            const diff = state.power - state.targetPower;
+            if (Math.abs(diff) <= 15) {
+                el.demandMatch.textContent = 'Ачаалалд сайн нийцсэн';
+                el.demandMatch.className = 'text-[11px] font-semibold text-emerald-600 mt-2';
+            } else if (diff > 15) {
+                el.demandMatch.textContent = `Зорилтоос +${diff} MW илүү`;
+                el.demandMatch.className = 'text-[11px] font-semibold text-amber-600 mt-2';
+            } else {
+                el.demandMatch.textContent = `Зорилтоос ${diff} MW дутуу`;
+                el.demandMatch.className = 'text-[11px] font-semibold text-blue-600 mt-2';
+            }
+
+            const hVal = Math.round(state.health);
+            el.valHealth.textContent = hVal;
+            el.barHealth.style.width = `${hVal}%`;
+            if (hVal > 70) {
+                el.valHealthLabel.textContent = 'Сайн';
+                el.valHealthLabel.className = 'text-[10px] font-bold text-emerald-600';
+                el.barHealth.className = 'h-full bg-emerald-500 transition-all duration-150';
+            } else if (hVal > 35) {
+                el.valHealthLabel.textContent = 'Суларсан';
+                el.valHealthLabel.className = 'text-[10px] font-bold text-amber-600';
+                el.barHealth.className = 'h-full bg-amber-500 transition-all duration-150';
+            } else {
+                el.valHealthLabel.textContent = 'Эрсдэлтэй';
+                el.valHealthLabel.className = 'text-[10px] font-bold text-red-600';
+                el.barHealth.className = 'h-full bg-red-600 transition-all duration-150';
+            }
+
+            el.tsT1.textContent = `${Math.round(state.t1)} °C`;
+            el.tsT3.textContent = `${Math.round(state.t3)} °C`;
+            el.tsX4.textContent = state.x4.toFixed(2);
+
+            if (state.x4 < 0.75) {
+                el.moistureBadge.textContent = `x₄ = ${state.x4.toFixed(2)} (Чийг их!)`;
+                el.moistureBadge.className = 'px-2 py-1 rounded-md bg-red-50 text-red-700 text-[11px] font-bold border border-red-200';
+            } else {
+                el.moistureBadge.textContent = `x₄ = ${state.x4.toFixed(2)}`;
+                el.moistureBadge.className = 'px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200';
+            }
+
+            updatePointCard(thermo);
+            drawTsDiagram();
+            drawLoadChart();
+        }
+
+        function updatePointCard(thermo) {
+            const p = state.selectedPoint;
+            const meta = pointMeta[p];
+            el.ptBadge.textContent = p;
+            el.ptBadge.style.backgroundColor = meta.color;
+            el.ptTitle.textContent = meta.title;
+            el.ptDesc.textContent = meta.desc;
+
+            const h1 = thermo ? thermo.h1 : 4.18 * state.t1;
+            const h2 = thermo ? thermo.h2 : h1 + state.pressure;
+            const h3 = thermo ? thermo.h3 : 2780 + (state.t3 - 250) * 2.15;
+            const h4 = thermo ? thermo.h4 : h3 - state.wNet;
+
+            if (p === 1) {
+                el.ptTemp.textContent = Math.round(state.t1);
+                el.ptPress.textContent = '0.02';
+                el.ptH.textContent = Math.round(h1);
+            } else if (p === 2) {
+                el.ptTemp.textContent = Math.round(state.t1 + state.pressure * 1.4);
+                el.ptPress.textContent = state.pressure.toFixed(1);
+                el.ptH.textContent = Math.round(h2);
+            } else if (p === 3) {
+                el.ptTemp.textContent = Math.round(state.t3);
+                el.ptPress.textContent = state.pressure.toFixed(1);
+                el.ptH.textContent = Math.round(h3);
+            } else {
+                el.ptTemp.textContent = Math.round(state.t1 + 4);
+                el.ptPress.textContent = '0.02';
+                el.ptH.textContent = Math.round(h4);
+            }
+        }
+
+        function drawTsDiagram() {
+            const canvas = el.tsCanvas;
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            const w = rect.width, h = rect.height;
+            const pad = { top: 18, right: 16, bottom: 30, left: 38 };
+            const plotW = w - pad.left - pad.right;
+            const plotH = h - pad.top - pad.bottom;
+
+            ctx.clearRect(0, 0, w, h);
+
+            const sMin = 0.5, sMax = 9.0, tMin = 0, tMax = 650;
+            const toX = (s) => pad.left + ((s - sMin) / (sMax - sMin)) * plotW;
+            const toY = (t) => pad.top + plotH - ((t - tMin) / (tMax - tMin)) * plotH;
+
+            // Ханалтын муруй цэгүүд
+            const domeLeft = [];
+            const domeRight = [];
+            for (let t = 20; t <= 374; t += 10) {
+                const frac = (t - 20) / (374 - 20);
+                domeLeft.push({ x: toX(0.8 + frac * 3.6), y: toY(t) });
+                domeRight.push({ x: toX(8.4 - frac * 4.0), y: toY(t) });
+            }
+
+            // Нойтон уурын бүсийн сүүдэр
+            ctx.fillStyle = 'rgba(139, 92, 246, 0.08)';
+            ctx.beginPath();
+            domeLeft.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+            for (let i = domeRight.length - 1; i >= 0; i--) {
+                ctx.lineTo(domeRight[i].x, domeRight[i].y);
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            // Тэнхлэг
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, pad.top);
+            ctx.lineTo(pad.left, pad.top + plotH);
+            ctx.lineTo(pad.left + plotW, pad.top + plotH);
+            ctx.stroke();
+
+            ctx.fillStyle = '#475569';
+            ctx.font = '10px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('s (kJ/kg·K)', pad.left + plotW / 2, h - 6);
+
+            // Ханалтын зураас
+            ctx.strokeStyle = '#64748b';
+            ctx.setLineDash([4, 4]);
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            domeLeft.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+            for (let i = domeRight.length - 1; i >= 0; i--) {
+                ctx.lineTo(domeRight[i].x, domeRight[i].y);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Цикл 1-2-3-4
+            const s1 = 0.95, t1 = state.t1;
+            const s2 = s1 + 0.04, t2 = Math.min(state.t3 - 20, t1 + state.pressure * 1.4);
+            const tSat = Math.min(365, 110 + state.pressure * 11.5);
+            const sSatF = 1.3 + (tSat / 374) * 3.1;
+            const sSatG = 8.2 - (tSat / 374) * 3.8;
+            const s3 = Math.max(sSatG + 0.1, sSatG + Math.max(0, (state.t3 - tSat) * 0.0045));
+            const t3 = state.t3;
+            const s4 = s3;
+            const t4 = t1 + 4;
+
+            const pts = [
+                { id: 1, x: toX(s1), y: toY(t1), color: '#0284c7' },
+                { id: 2, x: toX(s2), y: toY(t2), color: '#1d4ed8' },
+                { id: 3, x: toX(s3), y: toY(t3), color: '#ea580c' },
+                { id: 4, x: toX(s4), y: toY(t4), color: state.x4 < 0.75 ? '#dc2626' : '#7c3aed' }
+            ];
+
+            ctx.fillStyle = 'rgba(37, 99, 235, 0.12)';
+            ctx.beginPath();
+            ctx.moveTo(pts[0].x, pts[0].y);
+            ctx.lineTo(pts[1].x, pts[1].y);
+            ctx.lineTo(toX(sSatF), toY(tSat));
+            ctx.lineTo(toX(sSatG), toY(tSat));
+            ctx.lineTo(pts[2].x, pts[2].y);
+            ctx.lineTo(pts[3].x, pts[3].y);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#2563eb';
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+
+            pts.forEach(p => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = 'bold 10px Inter, sans-serif';
+                ctx.fillText(p.id, p.x + 7, p.y - 5);
+            });
+        }
+
+        function drawLoadChart() {
+            const canvas = el.loadCanvas;
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            const w = rect.width, h = rect.height;
+            ctx.clearRect(0, 0, w, h);
+
+            if (state.history.length < 2) return;
+
+            const maxMw = 260;
+            const pad = { top: 10, right: 12, bottom: 14, left: 36 };
+            const pw = w - pad.left - pad.right;
+            const ph = h - pad.top - pad.bottom;
+
+            const xAt = (i) => pad.left + (i / (state.history.length - 1)) * pw;
+            const yAt = (mw) => pad.top + ph - (Math.min(maxMw, Math.max(0, mw)) / maxMw) * ph;
+
+            // Зорилтот шугам
+            ctx.strokeStyle = '#4f46e5';
+            ctx.setLineDash([4, 4]);
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            state.history.forEach((pt, i) => {
+                const x = xAt(i), y = yAt(pt.target);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Бодит чадал
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            state.history.forEach((pt, i) => {
+                const x = xAt(i), y = yAt(pt.p);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+
+            ctx.fillStyle = '#64748b';
+            ctx.font = '10px Inter, sans-serif';
+            ctx.fillText('260MW', 2, 14);
+            ctx.fillText('0', 18, h - 4);
+        }
+
+        // ====== УДИРДЛАГА ======
+        function updateToggleButton() {
+            if (state.running) {
+                el.toggleIcon.textContent = '⏸';
+                el.toggleText.textContent = 'Түр зогсоох';
+                el.toggleBtn.className = 'px-4 py-2 rounded-lg text-sm font-bold text-white bg-amber-500 hover:bg-amber-600 shadow-sm transition flex items-center gap-1.5';
+            } else {
+                el.toggleIcon.textContent = '▶';
+                el.toggleText.textContent = 'Эхлүүлэх';
+                el.toggleBtn.className = 'px-4 py-2 rounded-lg text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition flex items-center gap-1.5';
+            }
+        }
+
+        function resetGame(keepLevel = true) {
+            state.running = false;
+            state.gameOver = false;
+            if (!keepLevel) state.level = 1;
+            state.boiler = 55;
+            state.pump = 50;
+            state.cooling = 50;
+            state.pressure = 10.0;
+            state.t3 = 480;
+            state.t1 = 45;
+            state.eta = 35.0;
+            state.maxEta = 35.0;
+            state.wNet = 1100;
+            state.power = 120;
+            state.targetPower = levelConfigs[state.level].baseTarget;
+            state.x4 = 0.88;
+            state.score = 0;
+            state.health = 100;
+            state.simTime = 0;
+            state.eventTimer = 14;
+            state.eventRemaining = 0;
+            state.history = [];
+
+            el.sliderBoiler.value = 55;
+            el.sliderPump.value = 50;
+            el.sliderCooling.value = 50;
+            el.gameOverModal.classList.add('hidden');
+            el.eventBanner.classList.add('hidden');
+            el.levelNote.textContent = levelConfigs[state.level].note;
+            updateToggleButton();
+            renderUI();
+        }
+
+        el.selectLevel.addEventListener('change', (e) => {
+            state.level = Number(e.target.value);
+            resetGame(true);
+            state.running = true;
+            updateToggleButton();
+        });
+
+        el.btnSound.addEventListener('click', () => {
+            audioCtxState.enabled = !audioCtxState.enabled;
+            el.btnSound.textContent = audioCtxState.enabled ? '🔊' : '🔇';
+            if (audioCtxState.enabled) playTone(660, 0.1, 'sine', 0.04);
+        });
+
+        el.btnPrv.addEventListener('click', () => {
+            if (state.gameOver) return;
+            state.pressure = Math.max(2.0, state.pressure - 3.5);
+            state.score = Math.max(0, state.score - 0.3);
+            playTone(390, 0.16, 'triangle', 0.05);
+            renderUI();
+        });
+
+        el.toggleBtn.addEventListener('click', () => {
+            if (state.gameOver) return;
+            state.running = !state.running;
+            updateToggleButton();
+        });
+
+        el.resetBtn.addEventListener('click', () => resetGame(true));
+        el.retryBtn.addEventListener('click', () => {
+            resetGame(true);
+            state.running = true;
+            updateToggleButton();
+        });
+
+        el.helpBtn.addEventListener('click', () => el.helpModal.classList.remove('hidden'));
+        el.closeHelp.addEventListener('click', () => el.helpModal.classList.add('hidden'));
+        el.okHelp.addEventListener('click', () => {
+            el.helpModal.classList.add('hidden');
+            if (!state.running && !state.gameOver) {
+                state.running = true;
+                updateToggleButton();
+            }
+        });
+
+        el.sliderBoiler.addEventListener('input', (e) => { state.boiler = Number(e.target.value); renderUI(); });
+        el.sliderPump.addEventListener('input', (e) => { state.pump = Number(e.target.value); renderUI(); });
+        el.sliderCooling.addEventListener('input', (e) => { state.cooling = Number(e.target.value); renderUI(); });
+
+        document.querySelectorAll('.state-point').forEach(pt => {
+            pt.addEventListener('click', () => {
+                state.selectedPoint = Number(pt.dataset.point);
+                renderUI();
+            });
+        });
+
+        window.addEventListener('resize', () => renderUI());
+
+        let lastTime = performance.now();
+        function loop(now) {
+            const dt = Math.min(0.1, (now - lastTime) / 1000);
+            lastTime = now;
+
+            if (state.running && !state.gameOver) {
+                const thermo = calcThermodynamics(dt);
+                renderUI(thermo);
+            } else {
+                renderUI();
+            }
+            requestAnimationFrame(loop);
+        }
+
+        renderUI();
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>
